@@ -655,13 +655,26 @@ not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-
    A CPU DataLoader would be the bottleneck and would make the timing comparisons meaningless.
 6. **Precision.** A T4 has no fast BF16, so use FP16 with gradient scaling there, or use an L4.
    Record which one was used: §8's "BF16 where supported" makes runs differ by hardware otherwise.
-7. **Expected cost (to be replaced by Stage 0 measurements).** The backbone is about 2.7M
-   parameters, and E03 uses 257 tokens. My rough expectation is tens of seconds per epoch on a T4
-   for E00 and a few times that for E03 and E09. A full screening run would then cost well under a
-   compute unit, with the session overhead (~1-2 minutes) comparable to the run itself. If Stage 0
-   confirms this, run several variants sequentially in one session, and spend the budget on more
-   seeds (5 instead of 3) rather than more epochs. Balance at start: 600 units (see
-   `docs/colab-ledger.md`).
+7. **Measured cost (Stage 0b, 2026-12-07, T4 at 1.07 units/hour, FP16, batch 128, 300 steps
+   at 100% data; `results/colab/2026-12-07-bench-t4-r2`).**
+
+   | Variant | Tokens | Tokenizer params | Images/s | s per 100%-data epoch | Peak MB | 30-epoch run |
+   |---|---:|---:|---:|---:|---:|---:|
+   | E00 | 64 | 21.7k | 4,612 | 9.8 | 590 | ~5 min, ~0.09 units |
+   | E02 | 64 | 49.3k | 4,436 | 10.1 | 590 | ~5 min, ~0.09 units |
+   | E03 | 256 | 50.7k | 1,104 | 40.8 | 1,717 | ~20 min, ~0.36 units |
+   | E04 | 256 | 50.7k | 1,018 | 44.2 | 1,717 | ~22 min, ~0.39 units |
+   | E05 | 256 | 50.7k | 949 | 47.4 | 1,715 | ~24 min, ~0.42 units |
+   | E08 | 640 | 26.9k | 321 | 140.1 | 3,965 | ~70 min, ~1.25 units |
+   | E09 | 256 | 51.6k | 956 | 47.1 | 1,715 | ~24 min, ~0.42 units |
+
+   The backbone is 2.689M parameters in every variant. Tokens of 256 cost about 4.2-4.9x the
+   64-token baseline, matching the §7 estimate of 4.58x. A one-seed screen of E00, E02, E03,
+   E04, E05 and E09 at 10% and 100% data with 10,530 steps each is about 3.3 hours and 3.6
+   units on a T4. Five seeds of the same is about 18 units: affordable, so spend on seeds as
+   item 2 above suggests. These are T4 numbers. An L4 may be cheaper per run; measure it before
+   any large batch of runs. E00 reached 26.6% top-1 after 5 epochs (val), so the pipeline learns.
+   Session overhead is about 1 minute plus ~30 s for the data, so batch runs into sessions.
 
 8. **Type-embedding scale is a confound for shared projections (found in Stage 0a).** With a
    shared projection (E06, E08), a token's provenance comes only from its type embedding,
