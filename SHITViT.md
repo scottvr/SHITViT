@@ -663,6 +663,14 @@ not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-
    seeds (5 instead of 3) rather than more epochs. Balance at start: 600 units (see
    `docs/colab-ledger.md`).
 
+8. **Type-embedding scale is a confound for shared projections (found in Stage 0a).** With a
+   shared projection (E06, E08), a token's provenance comes only from its type embedding,
+   initialised at std 0.02 against token norms of about 0.6. In an overfitting check, E08 reached
+   loss ~1.15 after 100 steps where the same tokens with separate projections reached ~0.03. A
+   slow E08 or E06 in screening may therefore reflect this initialisation rather than the
+   value of the evidence. If they matter, add a variant with a larger type-embedding init (for
+   example std 0.2) or a higher learning rate on the type embeddings, and report both.
+
 ### 19.3 Revised execution order
 
 - **Stage 0a (local CPU, this laptop):** `shitvit/` package with kernels, tokenizers (RGB, fused,
