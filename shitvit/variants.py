@@ -1,0 +1,65 @@
+"""The experiment matrix of SHITViT.md §9 as named model builders.
+
+build(variant, seed, ...) constructs the backbone from `seed` FIRST and the tokenizer from
+seed + 1_000_003 afterwards, so every variant with the same seed starts from an identical
+backbone (§13). The random-filter bank (E04) uses its own `filter_seed`, recorded in the config.
+"""
+
+from __future__ import annotations
+
+import torch
+
+from .kernels import ResponseBank, analytical_bank, random_bank
+from .model import Backbone, ViT
+from .tokenizers import ExtraRGBTokenizer, FusedTokenizer, HeteroTokenizer, RGBTokenizer
+
+VARIANTS = {
+    "E00": "vanilla ViT, RGB patches",
+    "E01": "fixed filters only, fused per patch (no RGB)",
+    "E02": "RGB + fixed filters fused by location",
+    "E03": "RGB + fixed filters, separate group tokens",
+    "E04": "RGB + frozen random filters, separate group tokens",
+    "E05": "RGB + 3 extra independently projected RGB token sets",
+    "E06": "E03 with shared padded projection and no type embeddings",
+    "E06b": "E03 without type embeddings (separate projections kept)",
+    "E07": "RGB + learned (trainable) conv bank, separate group tokens",
+    "E08": "RGB + individual kernel tokens, shared projection (ChannelViT-style)",
+    "E09": "RGB-only ViT with 2x2 patches (sequence length of E03)",
+}
+
+
+def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_seed: int):
+    fixed = lambda: ResponseBank(*analytical_bank())  # noqa: E731
+    if variant == "E00":
+        return RGBTokenizer(dim, img_size, patch)
+    if variant == "E01":
+        return FusedTokenizer(fixed(), dim, img_size, patch, include_rgb=False)
+    if variant == "E02":
+        return FusedTokenizer(fixed(), dim, img_size, patch)
+    if variant == "E03":
+        return HeteroTokenizer(fixed(), dim, img_size, patch)
+    if variant == "E04":
+        return HeteroTokenizer(ResponseBank(*random_bank(filter_seed)), dim, img_size, patch)
+    if variant == "E05":
+        return ExtraRGBTokenizer(dim, img_size, patch, extra=3)
+    if variant == "E06":
+        return HeteroTokenizer(fixed(), dim, img_size, patch, shared_proj=True, use_type_embed=False)
+    if variant == "E06b":
+        return HeteroTokenizer(fixed(), dim, img_size, patch, use_type_embed=False)
+    if variant == "E07":
+        k, n, g = random_bank(filter_seed)
+        return HeteroTokenizer(ResponseBank(k, n, g, trainable=True), dim, img_size, patch)
+    if variant == "E08":
+        return HeteroTokenizer(fixed(), dim, img_size, patch, grouping="kernel", shared_proj=True)
+    if variant == "E09":
+        return RGBTokenizer(dim, img_size, 2)
+    raise KeyError(f"unknown variant {variant}; known: {', '.join(VARIANTS)}")
+
+
+def build(variant: str, seed: int, dim=192, depth=6, heads=6, mlp_ratio=4.0, num_classes=100,
+          img_size=32, patch=4, filter_seed=1234, drop_path=0.0) -> ViT:
+    torch.manual_seed(seed)
+    backbone = Backbone(dim, depth, heads, mlp_ratio, num_classes, drop_path)
+    torch.manual_seed(seed + 1_000_003)
+    tok = make_tokenizer(variant, dim, img_size, patch, filter_seed)
+    return ViT(tok, backbone)

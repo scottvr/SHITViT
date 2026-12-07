@@ -1,0 +1,170 @@
+"""Visual tokenizers (SHITViT.md §4, §5, §9). Every tokenizer has the same interface:
+
+    forward(images [B,3,H,W] float in [0,1]) -> tokens [B,N,D]
+
+with positional and type embeddings already added, plus fixed metadata buffers
+    positions [N,2] (patch-grid row, col) and type_ids [N], and attribute type_names.
+
+CLS is added by the backbone. There is no sequence-index embedding anywhere: position comes
+only from the shared spatial embedding P_r and provenance only from the type embedding K_k
+(which can be switched off for the E06 identity ablation).
+
+Token order is type-major: all tokens of type 0 (row-major over the grid), then type 1, ...
+"""
+
+from __future__ import annotations
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+from .kernels import ResponseBank
+
+CIFAR_MEAN = (0.5071, 0.4865, 0.4409)
+CIFAR_STD = (0.2673, 0.2564, 0.2762)
+
+
+def patchify(x: torch.Tensor, p: int) -> torch.Tensor:
+    """[B,C,H,W] -> [B,S,C*p*p], S row-major over the (H/p, W/p) grid; each row is one patch
+    flattened channel-major (C, then p*p)."""
+    return F.unfold(x, kernel_size=p, stride=p).transpose(1, 2)
+
+
+class TokenizerBase(nn.Module):
+    def __init__(self, dim: int, img_size: int, patch: int, type_names: list[str],
+                 use_type_embed: bool = True):
+        super().__init__()
+        assert img_size % patch == 0
+        self.dim, self.patch, self.grid = dim, patch, img_size // patch
+        self.type_names = list(type_names)
+        s = self.grid * self.grid
+        self.pos = nn.Parameter(torch.zeros(1, s, dim))
+        nn.init.trunc_normal_(self.pos, std=0.02)
+        self.use_type_embed = use_type_embed and len(type_names) > 1
+        if self.use_type_embed:
+            self.type_embed = nn.Parameter(torch.zeros(len(type_names), dim))
+            nn.init.trunc_normal_(self.type_embed, std=0.02)
+        rc = torch.stack(torch.meshgrid(torch.arange(self.grid), torch.arange(self.grid),
+                                        indexing="ij"), -1).view(-1, 2)
+        t = len(type_names)
+        self.register_buffer("positions", rc.repeat(t, 1), persistent=False)
+        self.register_buffer("type_ids", torch.arange(t).repeat_interleave(s), persistent=False)
+        self.register_buffer("rgb_mean", torch.tensor(CIFAR_MEAN).view(1, 3, 1, 1), persistent=False)
+        self.register_buffer("rgb_std", torch.tensor(CIFAR_STD).view(1, 3, 1, 1), persistent=False)
+
+    @property
+    def num_tokens(self) -> int:
+        return len(self.type_names) * self.grid * self.grid
+
+    def norm_rgb(self, images: torch.Tensor) -> torch.Tensor:
+        return (images - self.rgb_mean) / self.rgb_std
+
+    def finish(self, per_type: list[torch.Tensor]) -> torch.Tensor:
+        out = []
+        for k, t in enumerate(per_type):
+            t = t + self.pos
+            if self.use_type_embed:
+                t = t + self.type_embed[k]
+            out.append(t)
+        return torch.cat(out, 1)
+
+    def fit(self, train_images: torch.Tensor) -> None:
+        """Fit frozen statistics on the training subset (no-op unless there is a kernel bank)."""
+
+
+class RGBTokenizer(TokenizerBase):
+    """E00 / E09: conventional patch tokens."""
+
+    def __init__(self, dim=192, img_size=32, patch=4):
+        super().__init__(dim, img_size, patch, ["rgb"])
+        self.proj = nn.Linear(3 * patch * patch, dim)
+
+    def forward(self, images):
+        return self.finish([self.proj(patchify(self.norm_rgb(images), self.patch))])
+
+
+class ExtraRGBTokenizer(TokenizerBase):
+    """E05: RGB plus `extra` additional RGB token sets, each with its own projection (not repeated
+    vectors), so the sequence length matches the grouped heterogeneous tokenizer."""
+
+    def __init__(self, dim=192, img_size=32, patch=4, extra=3, use_type_embed=True):
+        super().__init__(dim, img_size, patch, ["rgb"] + [f"rgb{i + 1}" for i in range(extra)],
+                         use_type_embed)
+        self.projs = nn.ModuleList(nn.Linear(3 * patch * patch, dim) for _ in range(extra + 1))
+
+    def forward(self, images):
+        x = patchify(self.norm_rgb(images), self.patch)
+        return self.finish([p(x) for p in self.projs])
+
+
+class _BankMixin:
+    bank: ResponseBank
+
+    def fit(self, train_images):
+        if not self.bank.trainable:
+            self.bank.fit_stats(train_images)
+
+
+class FusedTokenizer(_BankMixin, TokenizerBase):
+    """E02: one token per patch from [RGB ; all filter responses] concatenated before projection.
+    E01 (filters only) is include_rgb=False."""
+
+    def __init__(self, bank: ResponseBank, dim=192, img_size=32, patch=4, include_rgb=True):
+        super().__init__(dim, img_size, patch, ["fused" if include_rgb else "filters"])
+        self.bank, self.include_rgb = bank, include_rgb
+        c = bank.num_kernels + (3 if include_rgb else 0)
+        self.proj = nn.Linear(c * patch * patch, dim)
+
+    def forward(self, images):
+        r = self.bank(images)
+        x = torch.cat([self.norm_rgb(images), r], 1) if self.include_rgb else r
+        return self.finish([self.proj(patchify(x, self.patch))])
+
+
+class HeteroTokenizer(_BankMixin, TokenizerBase):
+    """E03 / E04 / E06 / E07 / E08: RGB tokens plus one token set per evidence group.
+
+    grouping="group": one token set per kernel group (gradient, texture, structure).
+    grouping="kernel": one token set per individual kernel (E08, ChannelViT-style).
+    shared_proj: one projection for all evidence groups, inputs zero-padded to the largest group,
+      so provenance is carried only by the type embedding (plus which input slots are occupied).
+      Otherwise each group has its own projection.
+    use_type_embed=False is the E06 explicit-identity ablation.
+    """
+
+    def __init__(self, bank: ResponseBank, dim=192, img_size=32, patch=4, grouping="group",
+                 shared_proj=False, use_type_embed=True, include_rgb=True):
+        if grouping == "group":
+            gi = bank.group_index()
+            names, idx = list(gi), list(gi.values())
+        elif grouping == "kernel":
+            names, idx = list(bank.names), [[i] for i in range(bank.num_kernels)]
+        else:
+            raise ValueError(grouping)
+        super().__init__(dim, img_size, patch, (["rgb"] if include_rgb else []) + names,
+                         use_type_embed)
+        self.bank, self.include_rgb, self.shared_proj = bank, include_rgb, shared_proj
+        self.group_idx = idx
+        pp = patch * patch
+        if include_rgb:
+            self.rgb_proj = nn.Linear(3 * pp, dim)
+        self.max_c = max(len(i) for i in idx)
+        if shared_proj:
+            self.feat_proj = nn.Linear(self.max_c * pp, dim)
+        else:
+            self.feat_projs = nn.ModuleList(nn.Linear(len(i) * pp, dim) for i in idx)
+
+    def forward(self, images):
+        r = self.bank(images)
+        out = []
+        if self.include_rgb:
+            out.append(self.rgb_proj(patchify(self.norm_rgb(images), self.patch)))
+        for g, idx in enumerate(self.group_idx):
+            x = r[:, idx]
+            if self.shared_proj:
+                if x.shape[1] < self.max_c:
+                    x = F.pad(x, (0, 0, 0, 0, 0, self.max_c - x.shape[1]))
+                out.append(self.feat_proj(patchify(x, self.patch)))
+            else:
+                out.append(self.feat_projs[g](patchify(x, self.patch)))
+        return self.finish(out)

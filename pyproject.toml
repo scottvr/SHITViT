@@ -1,0 +1,13 @@
+[project]
+name = "shitvit"
+version = "0.0.1"
+description = "Heterogeneous evidence tokenization for small Vision Transformers (plausibility study)"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.2", "torchvision>=0.17", "numpy"]
+
+[tool.setuptools]
+packages = ["shitvit"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
