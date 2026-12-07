@@ -1,0 +1,41 @@
+{
+ "variant": "E00",
+ "frac": "1.00",
+ "seed": 0,
+ "steps_done": 1755,
+ "steps_total": 1755,
+ "complete": true,
+ "final": {
+  "step": 1755,
+  "pass": 5.0,
+  "seen": 224640,
+  "train_loss": 3.1752659956614178,
+  "val_loss": 2.962413427734375,
+  "val_top1": 0.2658,
+  "val_top5": 0.583,
+  "val_ece": 0.07722815644124753,
+  "lr": 0.0,
+  "train_secs": 54.75,
+  "wall_secs": 57.3
+ },
+ "best": {
+  "step": 1755,
+  "pass": 5.0,
+  "seen": 224640,
+  "train_loss": 3.1752659956614178,
+  "val_loss": 2.962413427734375,
+  "val_top1": 0.2658,
+  "val_top5": 0.583,
+  "val_ece": 0.07722815644124753,
+  "lr": 0.0,
+  "train_secs": 54.75,
+  "wall_secs": 57.3
+ },
+ "train_secs": 54.75,
+ "imgs_per_sec": 4079.6,
+ "secs_per_100pct_epoch": 11.03,
+ "peak_mem_mb": 590.2,
+ "precision": "fp16",
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130"
+}

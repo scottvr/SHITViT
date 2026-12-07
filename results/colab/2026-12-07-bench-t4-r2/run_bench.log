@@ -1,0 +1,41 @@
+=== job bench start 13:54:51Z
+cifar train 3f04bb596c34a28a
+cifar test 9f0797cda23af323
+=== exit 0 after 30s: python -u -c from shitvit.data import load_cifar100 as L, content_digest as D; [print('cifar', s, D(*L('/content/data', 
+{"variant": "E00", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 64, "params_total": 2710756, "params_tokenizer": 21696}
+step 300/300 pass 0.85 loss 4.197 val 3.933 top1 0.0984 top5 0.3070
+SUMMARY {"variant": "E00", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 4612.0, "secs_per_100pct_epoch": 9.76, "peak_mem_mb": 590.2}
+=== exit 0 after 30s: python -u -m shitvit.train --variant E00 --steps 300 --eval-every 300 --data /content/data --out results/bench/E00
+{"variant": "E02", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 64, "params_total": 2738404, "params_tokenizer": 49344}
+step 300/300 pass 0.85 loss 4.197 val 3.933 top1 0.1092 top5 0.3226
+SUMMARY {"variant": "E02", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 4436.3, "secs_per_100pct_epoch": 10.14, "peak_mem_mb": 589.8}
+=== exit 0 after 30s: python -u -m shitvit.train --variant E02 --steps 300 --eval-every 300 --data /content/data --out results/bench/E02
+{"variant": "E03", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 300/300 pass 0.85 loss 4.173 val 3.930 top1 0.1064 top5 0.3152
+SUMMARY {"variant": "E03", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 1103.6, "secs_per_100pct_epoch": 40.77, "peak_mem_mb": 1716.5}
+=== exit 0 after 45s: python -u -m shitvit.train --variant E03 --steps 300 --eval-every 300 --data /content/data --out results/bench/E03
+{"variant": "E04", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 300/300 pass 0.85 loss 4.193 val 3.947 top1 0.0990 top5 0.3070
+SUMMARY {"variant": "E04", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 1018.1, "secs_per_100pct_epoch": 44.2, "peak_mem_mb": 1716.5}
+=== exit 0 after 45s: python -u -m shitvit.train --variant E04 --steps 300 --eval-every 300 --data /content/data --out results/bench/E04
+{"variant": "E05", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 300/300 pass 0.85 loss 4.231 val 3.989 top1 0.0878 top5 0.2946
+SUMMARY {"variant": "E05", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 948.6, "secs_per_100pct_epoch": 47.44, "peak_mem_mb": 1715.2}
+=== exit 0 after 60s: python -u -m shitvit.train --variant E05 --steps 300 --eval-every 300 --data /content/data --out results/bench/E05
+{"variant": "E08", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 640, "params_total": 2715940, "params_tokenizer": 26880}
+step 300/300 pass 0.85 loss 4.276 val 4.027 top1 0.0848 top5 0.2814
+SUMMARY {"variant": "E08", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 321.1, "secs_per_100pct_epoch": 140.13, "peak_mem_mb": 3964.5}
+=== exit 0 after 135s: python -u -m shitvit.train --variant E08 --steps 300 --eval-every 300 --data /content/data --out results/bench/E08
+{"variant": "E09", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 300, "tokens": 256, "params_total": 2740708, "params_tokenizer": 51648}
+step 300/300 pass 0.85 loss 4.199 val 3.953 top1 0.0968 top5 0.3052
+SUMMARY {"variant": "E09", "frac": "1.00", "steps_done": 300, "imgs_per_sec": 956.0, "secs_per_100pct_epoch": 47.07, "peak_mem_mb": 1714.8}
+=== exit 0 after 60s: python -u -m shitvit.train --variant E09 --steps 300 --eval-every 300 --data /content/data --out results/bench/E09
+{"variant": "E00", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 1755, "tokens": 64, "params_total": 2710756, "params_tokenizer": 21696}
+step 351/1755 pass 1.00 loss 4.126 val 3.771 top1 0.1264 top5 0.3450
+step 702/1755 pass 2.00 loss 3.719 val 3.409 top1 0.1758 top5 0.4626
+step 1053/1755 pass 3.00 loss 3.465 val 3.141 top1 0.2372 top5 0.5350
+step 1404/1755 pass 4.00 loss 3.302 val 2.997 top1 0.2558 top5 0.5718
+step 1755/1755 pass 5.00 loss 3.175 val 2.962 top1 0.2658 top5 0.5830
+SUMMARY {"variant": "E00", "frac": "1.00", "steps_done": 1755, "imgs_per_sec": 4079.6, "secs_per_100pct_epoch": 11.03, "peak_mem_mb": 590.2}
+=== exit 0 after 75s: python -u -m shitvit.train --variant E00 --epochs 5 --data /content/data --out results/learn/E00_5ep
+EXIT=0
