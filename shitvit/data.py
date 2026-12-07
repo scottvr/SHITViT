@@ -1,0 +1,76 @@
+"""CIFAR-100 held entirely on the training device, with GPU-side augmentation (SHITViT.md §10,
+§19.2.5). Colab VMs have 2 vCPUs, so a CPU DataLoader would dominate the timings.
+
+Splits: a stratified validation split of `val_per_class` images per class (default 50, so 5,000)
+from the official training set, leaving 45,000 for training; nested stratified training subsets
+(5/10/25/50/100%) taken as per-class prefixes of one seeded permutation, so every smaller
+subset is contained in every larger one and indices are identical across architectures. The
+split seed is independent of model and filter seeds.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+
+import torch
+
+FRACTIONS = (0.05, 0.10, 0.25, 0.50, 1.00)
+
+
+def load_cifar100(root: str, train: bool = True) -> tuple[torch.Tensor, torch.Tensor]:
+    """-> (images uint8 [N,3,32,32], labels int64 [N]) on CPU. Downloads if missing."""
+    from torchvision.datasets import CIFAR100
+    ds = CIFAR100(root, train=train, download=True)
+    x = torch.from_numpy(ds.data).permute(0, 3, 1, 2).contiguous()
+    return x, torch.tensor(ds.targets, dtype=torch.long)
+
+
+def fake_cifar(n: int, classes: int = 100, seed: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
+    """Synthetic stand-in for local smoke runs (no download): class-dependent colour blobs, so
+    a working model can learn something."""
+    g = torch.Generator().manual_seed(seed)
+    y = torch.arange(n) % classes
+    base = torch.rand(classes, 3, 1, 1, generator=g)
+    x = (base[y] * 0.6 + torch.rand(n, 3, 32, 32, generator=g) * 0.4) * 255
+    return x.to(torch.uint8), y
+
+
+def make_splits(labels: torch.Tensor, split_seed: int = 0, val_per_class: int = 50,
+                fractions=FRACTIONS) -> dict:
+    g = torch.Generator().manual_seed(split_seed)
+    classes = int(labels.max()) + 1
+    val, per_class_train = [], []
+    for c in range(classes):
+        idx = (labels == c).nonzero().flatten()
+        idx = idx[torch.randperm(len(idx), generator=g)]
+        val.append(idx[:val_per_class])
+        per_class_train.append(idx[val_per_class:])
+    subsets = {}
+    for f in fractions:
+        parts = [t[:round(len(t) * f)] for t in per_class_train]
+        subsets[f"{f:.2f}"] = torch.cat(parts).sort().values.tolist()
+    return {"split_seed": split_seed, "val_per_class": val_per_class,
+            "val": torch.cat(val).sort().values.tolist(), "train": subsets}
+
+
+def manifest_digest(m: dict) -> str:
+    return hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def augment(x: torch.Tensor, gen: torch.Generator | None = None, pad: int = 4) -> torch.Tensor:
+    """Random crop with zero padding + horizontal flip, batched on x's device.
+    x float [B,3,H,W] in [0,1]. The same augmented image feeds RGB and filter branches, because
+    the tokenizer computes responses from it (§6: identical geometric augmentation)."""
+    b, _, h, w = x.shape
+    dev = x.device
+    xp = torch.nn.functional.pad(x, (pad, pad, pad, pad))
+    oy = torch.randint(0, 2 * pad + 1, (b,), generator=gen, device=dev)
+    ox = torch.randint(0, 2 * pad + 1, (b,), generator=gen, device=dev)
+    flip = torch.rand(b, generator=gen, device=dev) < 0.5
+    rows = oy[:, None] + torch.arange(h, device=dev)                      # [B,H]
+    cols = ox[:, None] + torch.arange(w, device=dev)                      # [B,W]
+    cols = torch.where(flip[:, None], cols.flip(1), cols)
+    bi = torch.arange(b, device=dev)[:, None, None]
+    out = xp.permute(0, 2, 3, 1)[bi, rows[:, :, None], cols[:, None, :]]  # [B,H,W,C]
+    return out.permute(0, 3, 1, 2).contiguous()
