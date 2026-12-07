@@ -20,8 +20,9 @@ VARIANTS = {
     "E03": "RGB + fixed filters, separate group tokens",
     "E04": "RGB + frozen random filters, separate group tokens",
     "E05": "RGB + 3 extra independently projected RGB token sets",
-    "E06": "E03 with shared padded projection and no type embeddings",
-    "E06b": "E03 without type embeddings (separate projections kept)",
+    "E06": "E03 without type embeddings (separate projections kept), as defined in §9",
+    "E06s": "shared zero-padded projection, no type embeddings (cleaner identity ablation)",
+    "E06t": "shared zero-padded projection with type embeddings (partner for E06s)",
     "E07": "RGB + learned (trainable) conv bank, separate group tokens",
     "E08": "RGB + individual kernel tokens, shared projection (ChannelViT-style)",
     "E09": "RGB-only ViT with 2x2 patches (sequence length of E03)",
@@ -43,9 +44,11 @@ def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_see
     if variant == "E05":
         return ExtraRGBTokenizer(dim, img_size, patch, extra=3)
     if variant == "E06":
-        return HeteroTokenizer(fixed(), dim, img_size, patch, shared_proj=True, use_type_embed=False)
-    if variant == "E06b":
         return HeteroTokenizer(fixed(), dim, img_size, patch, use_type_embed=False)
+    if variant == "E06s":
+        return HeteroTokenizer(fixed(), dim, img_size, patch, shared_proj=True, use_type_embed=False)
+    if variant == "E06t":
+        return HeteroTokenizer(fixed(), dim, img_size, patch, shared_proj=True)
     if variant == "E07":
         k, n, g = random_bank(filter_seed)
         return HeteroTokenizer(ResponseBank(k, n, g, trainable=True), dim, img_size, patch)

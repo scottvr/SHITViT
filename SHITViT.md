@@ -637,11 +637,15 @@ not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-
    cannot resolve 2 points if seed-to-seed spread is around 1 point, which is plausible for small
    ViTs on CIFAR-100 subsets. Run E00 with 3 seeds at 10% and 100% data first, then read the
    screen against that spread.
-2. **Make matched optimizer steps the primary low-data protocol.** At 10% data (4,500 images),
-   batch 128 and 30 epochs give about 1,050 steps, too few for a ViT trained from scratch to learn
-   much, so differences would mostly reflect early-optimization speed. Use a fixed step budget for
-   every data fraction (for example the step count of 30 epochs at 100%, about 10.5k steps), and
-   keep fixed-epoch runs as the secondary protocol §10 already describes.
+2. **The low-data step budget is an open decision (revised after Stage 1a).** At 10% data
+   (4,500 images), batch 128 and 30 epochs give about 1,050 steps. That undertrains: training
+   loss is still falling and seed spread is larger. I first recommended matching the 100%-data
+   step count (10,530 steps) as the primary protocol, but Stage 1a (§19.3) shows that this is
+   about 300 passes over the subset, memorised by around step 2,000. The useful budget is
+   somewhere in between, and stronger augmentation moves it. Proposed: choose the 10% budget
+   from E00's validation curve (for example where it plateaus, about 2,000-3,000 steps under
+   crop+flip) and fix it before screening the other variants. Keep reporting the fixed-epoch
+   protocol as secondary.
 3. **The augmentation recipe matters as much as the architecture.** ViTs trained from scratch on
    CIFAR depend heavily on strong augmentation and regularization (RandAugment, mixup/cutmix,
    stochastic depth). Under the weak recipe in §8 (crop and flip), filter tokens may "win" only by
@@ -672,7 +676,7 @@ not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-
    64-token baseline, matching the §7 estimate of 4.58x. A one-seed screen of E00, E02, E03,
    E04, E05 and E09 at 10% and 100% data with 10,530 steps each is about 3.3 hours and 3.6
    units on a T4. Five seeds of the same is about 18 units: affordable, so spend on seeds as
-   item 2 above suggests. These are T4 numbers. An L4 may be cheaper per run; measure it before
+   item 1 above suggests. These are T4 numbers. An L4 may be cheaper per run; measure it before
    any large batch of runs. E00 reached 26.6% top-1 after 5 epochs (val), so the pipeline learns.
    Session overhead is about 1 minute plus ~30 s for the data, so batch runs into sessions.
 
@@ -698,10 +702,12 @@ held-out training images; `results/colab/2026-12-07-seedvar-t4`, 0.80 units.
 
 What this means:
 
-- **Seed noise is well below the 2-point threshold** for the 100% and matched-step protocols.
-  Paired comparisons with shared seeds should be tighter still. One seed is enough to screen
-  under these two protocols; the fixed-epoch 10% protocol is noisier and undertrained (training
-  loss still 2.8 and falling at the end).
+- **Seed noise looks well below the 2-point threshold** for the 100% and matched-step protocols
+  (SD 0.1-0.2 points), but three seeds give only a loose SD estimate, the estimate covers E00
+  only, and a difference between two models carries about 1.4x the per-model noise.
+  Recommendation: screen with 3 seeds rather than 1 (about 11 units for the §14 screen on a T4).
+  The fixed-epoch 10% protocol is noisier (SD 0.7) and undertrained (training loss still 2.8
+  and falling at the end).
 - **Under matched steps, 10% data turns into memorisation.** Training loss reaches its floor
   (about 0.78 with label smoothing 0.1) by about step 2,000. Validation accuracy plateaus near 21%
   from then on while validation loss drifts up, and calibration degrades (ECE about 0.18 against
@@ -709,15 +715,55 @@ What this means:
   an inductive bias resists memorising 4,500 images. That is close to what H1 asks, but it also
   makes §19.2.3 urgent: with stronger augmentation the baseline will be much stronger at 10%,
   and a filter-token advantage could shrink or vanish.
-- **At 100%, 30 epochs is not converged** (+1.3 points over the last third). Comparisons are
-  fair at a fixed budget, but absolute numbers will rise with the 100-epoch confirmation runs.
+- **At 100%, a longer schedule would likely score higher.** The cosine schedule ends at zero
+  learning rate and validation loss is flat at the end, so the run did finish its schedule. But
+  accuracy was still rising before the schedule ran out (+1.3 points over the last third), so the
+  100-epoch confirmation runs should give higher absolute numbers.
 - Not yet measured: variance from the **data split** itself (which 4,500 images form the 10%
   subset). At 10% that may exceed seed noise; one extra split seed in Stage 2 would show it.
 - The 5,000-image validation set has a binomial standard error of about 0.6-0.7 points per
   model. Different models scored on the same images are paired, so this matters less for
   differences, but it is another reason to keep the official test set for confirmation.
 
-### 19.4 Revised execution order
+### 19.4 Zero-padded crops create artificial edges in the filter channels (decision needed)
+
+`augment` pads with zeros (black) before cropping, as torchvision's RandomCrop does by default.
+The filter bank sees the black border as a strong edge. Measured on 5,000 training images with
+the standardisation fitted on unaugmented images, the fraction of responses beyond 6 SD:
+
+| Kernel | Unaugmented | Zero-pad crop | Reflect-pad crop |
+|---|---:|---:|---:|
+| Sobel x | 5.9e-4 | 92.7e-4 | 5.8e-4 |
+| Laplacian | 4.4e-4 | 70.2e-4 | 6.0e-4 |
+| Gabor 0 | 17.6e-4 | 151.6e-4 | 19.3e-4 |
+| Gabor 45 | 10.8e-4 | 9.8e-4 | 9.4e-4 |
+| LoG | 1.0e-4 | 31.1e-4 | 1.2e-4 |
+
+The artefact appears only during training, never at evaluation, and it hits the filter tokens
+(E01-E04, E06-E08) much harder than RGB tokens. It is therefore a confound in exactly the
+comparisons of interest. Reflect padding removes it completely. Switching every variant to reflect padding is the clean fix, but it
+also changes E00's augmentation, so the Stage 1a E00 numbers above (zero padding) would need
+rerunning (about 0.8 units). An alternative that keeps zero-pad semantics is to pad after
+normalisation with each channel's mean (0 in standardised units), which makes the border
+"missing" rather than "black". Recommendation: reflect padding for all variants, decided
+before the screen.
+
+### 19.5 Variant definitions as implemented
+
+`shitvit/variants.py` resolves rows of §9 that were open to interpretation as follows. Check
+these before they enter a screen:
+
+- **E01**: filters only, fused per patch with no RGB (sequence length 64, like E00).
+- **E06** (per §9): E03 without type embeddings, with separate per-group projections kept.
+  **E06s**: shared, zero-padded projection and no type embeddings (the cleaner identity
+  ablation suggested in §9). **E06t**: shared projection with type embeddings, the partner E06s
+  needs for a clean pairwise contrast.
+- **E07**: a trainable 9-kernel bank (7x7, initialised from the random control) feeding group
+  tokens like E03, rather than a learned multi-layer convolutional stem.
+- **E08**: per-kernel tokens with one shared projection, ChannelViT-style (see 19.2.8 for its
+  slow start).
+
+### 19.6 Revised execution order
 
 - **Stage 0a (local CPU, this laptop):** `shitvit/` package with kernels, tokenizers (RGB, fused,
   heterogeneous, random-filter, extra-RGB), the backbone and the training loop; the §13 tests;
@@ -726,6 +772,7 @@ What this means:
 - **Stage 0b (Colab, short):** throughput and VRAM per variant on a T4 (and an L4 for
   comparison), a few hundred steps each, and E00 learning on a real subset. This produces the
   cost table that sizes Stage 1.
-- **Stage 1:** first the E00 seed-variance runs (19.2.1), then the screen from §14 under both
-  protocols, with E09 included from the start since it is cheap.
+- **Stage 1:** E00 seed variance is done (§19.3). Before the screen, decide the crop padding
+  (§19.4), the 10% step budget (§19.2.2) and whether to screen under a stronger augmentation
+  recipe too (§19.2.3). Then screen E00, E02, E03, E04, E05 and E09 at 10% and 100% with 3 seeds.
 - Stage 2 as in §14.

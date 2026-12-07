@@ -104,7 +104,7 @@ def test_fit_stats_standardises():
 
 def test_frozen_bank_has_no_parameters():
     assert count_params(_bank()) == 0
-    for v in ["E01", "E02", "E03", "E04", "E06", "E08"]:
+    for v in ["E01", "E02", "E03", "E04", "E06", "E06s", "E06t", "E08"]:
         m = build(v, 0, depth=1)
         assert not any("kernels" in n for n, _ in m.named_parameters()), v
     assert any("kernels" in n for n, _ in build("E07", 0, depth=1).named_parameters())
@@ -123,7 +123,7 @@ def test_patchify_order():
 
 
 EXPECTED_N = {"E00": 64, "E01": 64, "E02": 64, "E03": 256, "E04": 256, "E05": 256, "E06": 256,
-              "E06b": 256, "E07": 256, "E08": 640, "E09": 256}
+              "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256}
 
 
 @pytest.mark.parametrize("variant", list(VARIANTS))
@@ -150,8 +150,12 @@ def test_variant_shapes_metadata_and_backprop(variant):
 
 def test_type_embedding_ablation():
     assert build("E03", 0, depth=1).tokenizer.use_type_embed
-    assert not build("E06", 0, depth=1).tokenizer.use_type_embed
-    assert not hasattr(build("E06", 0, depth=1).tokenizer, "type_embed")
+    for v in ("E06", "E06s"):
+        assert not build(v, 0, depth=1).tokenizer.use_type_embed
+        assert not hasattr(build(v, 0, depth=1).tokenizer, "type_embed")
+    assert build("E06t", 0, depth=1).tokenizer.use_type_embed
+    assert build("E06s", 0, depth=1).tokenizer.shared_proj and build("E06t", 0, depth=1).tokenizer.shared_proj
+    assert not build("E06", 0, depth=1).tokenizer.shared_proj
 
 
 def test_backbone_init_identical_across_variants():
