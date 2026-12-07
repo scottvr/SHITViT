@@ -13,3 +13,4 @@ check `colab sessions`).
 | 2026-12-07 06:22 | shv-probe | cpu | 2 min | 600.00 | ? | ~0 | ssh 403 x6, stopped | manual: ssh readiness probe (403 persisted 90 s) |
 | 2026-12-07 06:35 | shv-smoke | cpu | 1 min | 600.00 | 600.00 | 0.00 | copy failed | tooling round-trip test after re-auth (CPU) |
 | 2026-12-07 06:37 | shv-smoke | cpu | 2 min | 600.00 | 600.00 | 0.00 | EXIT=0 | tooling round-trip test, CLI 0.8.1 (CPU) |
+| 2026-12-07 07:48 | shv-bench | T4 | 54 min | 600.00 | 598.93 | 1.07 | cap reached | Stage 0b: per-variant throughput + E00 5-epoch learning check (T4) |

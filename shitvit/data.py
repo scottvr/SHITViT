@@ -18,12 +18,62 @@ import torch
 FRACTIONS = (0.05, 0.10, 0.25, 0.50, 1.00)
 
 
+HF_URL = "https://huggingface.co/datasets/uoft-cs/cifar100/resolve/main/cifar100/{split}-00000-of-00001.parquet"
+
+
+def content_digest(x: torch.Tensor, y: torch.Tensor) -> str:
+    h = hashlib.sha256()
+    h.update(x.contiguous().numpy().tobytes())
+    h.update(y.numpy().astype("int64").tobytes())
+    return h.hexdigest()[:16]
+
+
+def _from_parquet(path: str) -> tuple[torch.Tensor, torch.Tensor]:
+    import io
+
+    import numpy as np
+    import pyarrow.parquet as pq
+    from PIL import Image
+    t = pq.read_table(path, columns=["img", "fine_label"])
+    imgs = t.column("img").to_pylist()
+    x = np.stack([np.asarray(Image.open(io.BytesIO(r["bytes"])).convert("RGB")) for r in imgs])
+    y = torch.tensor(t.column("fine_label").to_pylist(), dtype=torch.long)
+    return torch.from_numpy(x).permute(0, 3, 1, 2).contiguous(), y
+
+
 def load_cifar100(root: str, train: bool = True) -> tuple[torch.Tensor, torch.Tensor]:
-    """-> (images uint8 [N,3,32,32], labels int64 [N]) on CPU. Downloads if missing."""
-    from torchvision.datasets import CIFAR100
-    ds = CIFAR100(root, train=train, download=True)
-    x = torch.from_numpy(ds.data).permute(0, 3, 1, 2).contiguous()
-    return x, torch.tensor(ds.targets, dtype=torch.long)
+    """-> (images uint8 [N,3,32,32], labels int64 [N]) on CPU, in the official order.
+
+    Sources, first that works: a cache root/cifar100-<split>.pt written by an earlier call; the
+    official python archive already extracted in root (torchvision layout, no download); the
+    Hugging Face parquet mirror (uoft-cs/cifar100), which is ~600x faster to fetch than the
+    Toronto server (90 kB/s on 2026-12-07, so a download took ~30 min and stalled a Colab run).
+    The mirror's content was checked against the official archive; see tests/test_data_digest.py.
+    """
+    import os
+    import urllib.request
+    split = "train" if train else "test"
+    cache = os.path.join(root, f"cifar100-{split}.pt")
+    if os.path.exists(cache):
+        d = torch.load(cache)
+        return d["x"], d["y"]
+    os.makedirs(root, exist_ok=True)
+    if os.path.isdir(os.path.join(root, "cifar-100-python")):
+        from torchvision.datasets import CIFAR100
+        ds = CIFAR100(root, train=train, download=False)
+        x = torch.from_numpy(ds.data).permute(0, 3, 1, 2).contiguous()
+        y = torch.tensor(ds.targets, dtype=torch.long)
+    else:
+        pq_path = os.path.join(root, f"hf-{split}.parquet")
+        if not os.path.exists(pq_path):
+            tmp = pq_path + ".part"
+            with urllib.request.urlopen(HF_URL.format(split=split), timeout=60) as r, open(tmp, "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            os.replace(tmp, pq_path)
+        x, y = _from_parquet(pq_path)
+    torch.save({"x": x, "y": y, "digest": content_digest(x, y)}, cache)
+    return x, y
 
 
 def fake_cifar(n: int, classes: int = 100, seed: int = 0) -> tuple[torch.Tensor, torch.Tensor]:
