@@ -1,0 +1,677 @@
+# SHITViT
+
+## Speculative Heterogeneous Input Tokenization for Vision Transformers
+
+**Status:** Research proposal / exploratory plausibility study  
+**Date:** 2026-12-07  
+**Publication-facing working title:** HETViT - Heterogeneous Evidence Tokenization for Vision Transformers
+
+> An investigation into whether feeding a Vision Transformer different kinds of SHIT improves its ability to see.
+
+## 1. Motivation and background
+
+The original question was whether convolutional kernels, or their responses, could be used in place of or in conjunction with the spatial image patches presented to a Vision Transformer (ViT). 
+The discussion separated several ideas that initially appeared to be one:
+
+1. Replace raw patch embeddings with convolutionally extracted features.
+2. Maintain parallel convolutional and Transformer representations.
+3. Present convolutional responses as independently addressable tokens alongside spatial tokens.
+4. Tokenize entire feature maps along the feature axis rather than exclusively along the spatial axis.
+5. Potentially represent the kernels themselves, rather than merely their responses, as entities participating in attention.
+
+The first two have extensive precedents. The third and fourth are the principal experimental interests here. The fifth remains an exploratory idea, not yet an operationally defined hypothesis.
+
+The broader premise is that rectangular patchification is an engineering choice, not a fundamental constraint on the semantics of visual tokens. A Transformer might benefit from being able to independently address different kinds of evidence about the same image.
+
+A conventional ViT patch projection is itself equivalent to a convolution with kernel size and stride equal to the patch size, assuming a shared linear projection. The proposed distinction is therefore not simply convolution versus attention, but what information is represented by each token and what interactions attention can express directly.
+
+Prior-art check (requested in the original draft): see §19.1. The closest published work (ChannelViT, SatMAE, MultiMAE) narrows the novelty claim but does not make the study redundant.
+
+### Context: modern discriminative computer vision
+
+| Direction | Representative work | Relevance |
+|---|---|---|
+| Vision Transformers | ViT, DeiT, Swin | Attention-based visual representation |
+| Modern CNNs | ConvNeXt | Architectural and training improvements can make convolution competitive |
+| Self-supervised learning | DINO, DINOv2, DINOv3 | Transferable semantic and dense visual features |
+| Image-language alignment | CLIP, SigLIP 2 | Open-vocabulary recognition through embedding similarity |
+| Promptable segmentation | SAM family | General-purpose spatial perception |
+| State-space models | Vision Mamba, VMamba, MambaVision | Alternative sequence mixing and hybrid architectures |
+| Latent prediction | I-JEPA, V-JEPA | Prediction in representation space rather than pixel reconstruction |
+
+These are context, not competing experimental arms. The immediate study concerns a small supervised ViT trained from scratch.
+
+## 2. Related work and precedents
+
+The following papers were identified in the preceding discussion. This is a starting bibliography, not an exhaustive novelty assessment.
+
+| Work | Relevant contribution |
+|---|---|
+| [An Image is Worth 16x16 Words (2020)](https://arxiv.org/abs/2010.11929) | Conventional ViT baseline |
+| [Early Convolutions Help Transformers See Better (2021)](https://arxiv.org/abs/2106.14881) | Replaces the patchification stem with small convolutions |
+| [CvT: Introducing Convolutions to Vision Transformers (2021)](https://arxiv.org/abs/2103.15808) | Convolutional token embeddings and Q/K/V projections |
+| [Conformer: Local Features Coupling Global Representations for Visual Recognition (2021)](https://arxiv.org/abs/2105.03889) | Parallel CNN and Transformer branches exchanging features |
+| [XCiT: Cross-Covariance Image Transformers (2021)](https://arxiv.org/abs/2106.09681) | Attention over feature channels rather than spatial tokens |
+| [A ConvNet for the 2020s (2022)](https://arxiv.org/abs/2201.03545) | Controlled modernization of a pure CNN |
+| [Improving Vision Transformers to Learn Small-Size Dataset From Scratch](https://ieeexplore.ieee.org/document/9957006/) | Shifted patch tokenization and locality-aware attention |
+| [Wavelet-Based Image Tokenizer for Vision Transformers (2024)](https://arxiv.org/abs/2405.18616) | Wavelet-based tokenization |
+| [WAVECLIP (2025)](https://arxiv.org/abs/2509.21153) | Wavelet tokenization for CLIP |
+| [Token Injection Transformer for Enhanced Fine-Grained Recognition (2026)](https://www.mdpi.com/2227-9717/14/3/492) | Gradient-derived tokens injected alongside image tokens |
+
+The final entry is particularly relevant to the proposed heterogeneous representation. XCiT is particularly relevant to the orthogonal feature-axis variant, although its cross-covariance attention is not identical to constructing individual global feature-map tokens.
+
+Additional reading for the broader CV catch-up:
+
+- [DINO (2021)](https://arxiv.org/abs/2104.14294)
+- [DINOv3 (2025)](https://arxiv.org/abs/2508.10104)
+- [CLIP (2021)](https://arxiv.org/abs/2103.00020)
+- [SigLIP 2 (2025)](https://arxiv.org/abs/2502.14786)
+- [I-JEPA (2023)](https://arxiv.org/abs/2301.08243)
+- [MambaVision (2025)](https://arxiv.org/abs/2407.08083)
+
+## 3. Research question and hypotheses
+
+Does augmenting conventional spatial patch tokens with independently addressable convolutional feature-response tokens improve the efficiency, generalization, or robustness of Vision Transformers?
+
+- **H1:** Explicit convolutional feature tokens improve classification performance under limited training data.
+- **H2:** Heterogeneous tokenization improves robustness against image corruption.
+- **H3:** Meaningful analytical filter responses outperform frozen random projections of comparable dimensionality.
+- **H4:** Independently addressable feature-response tokens offer benefits beyond incorporating the same responses into ordinary spatial embeddings.
+- **H5:** Explicit kernel or feature-type identity improves heterogeneous token utility.
+- **H6:** Training with evidence-group dropout makes heterogeneous models degrade gracefully when a group is removed or corrupted, unlike fused models, where missing evidence is out of distribution. (Analogous to ChannelViT's hierarchical channel sampling.)
+- **H7:** Any gain from separate tokens depends on cross-type attention at the same location: restricting feature tokens to attend only within their own type (a block attention mask) should remove the advantage over E02. This is a cheap, causal check on the mechanism H4 proposes.
+- **H8:** Heterogeneous models shift reliance toward edge and shape evidence, visible as a different per-corruption profile on CIFAR-100-C (for example less sensitivity to contrast and noise, possibly more to blur), not just a different mean.
+
+H4 is the central hypothesis. Merely beating a vanilla ViT does not establish that heterogeneous tokenization is useful: conventional feature augmentation may explain the gain.
+
+The expected advantage, if any, is an inductive bias that makes relevant relationships easier to learn. These deterministic transformations cannot introduce information absent from the original image.
+
+## 4. Architectural alternatives
+
+### A. Conventional spatial tokens
+
+```text
+Image -> RGB patches -> RGB projection -> spatial tokens -> Transformer
+```
+
+### B. Fused feature-augmented spatial tokens
+
+```text
+                       Image
+                         |
+              +----------+----------+
+              |                     |
+          RGB pixels           Kernel bank
+              |                     |
+          RGB patches          Feature patches
+              |                     |
+              +----------+----------+
+                         |
+                 Fuse by location
+                         |
+                  Spatial tokens
+                         |
+                    Transformer
+```
+
+One token per spatial patch contains RGB and filter evidence.
+
+### C. Heterogeneous evidence tokens
+
+```text
+                         Image
+                           |
+          +----------------+----------------+
+          |                |                |
+      RGB patches     Fixed kernels    Learned kernels
+          |                |                |
+      RGB tokens     Response tokens   Feature tokens
+          |                |                |
+          +----------------+----------------+
+                           |
+                Concatenate token sequence
+                           |
+                    Self-attention
+                           |
+                    Representation
+```
+
+For the first experiment, omit learned kernels. Use RGB plus frozen analytical filters. No special attention mask or modified attention operator is initially required.
+
+At a given spatial location, the distinction is:
+
+```text
+Fused:          [ RGB | gradient | texture | structure ] -> one token
+
+Heterogeneous:  [ RGB ] [ gradient ] [ texture ] [ structure ]
+                    |        |           |           |
+                    +--------+-----------+-----------+
+                             independently attendable
+```
+
+The two designs have access to the same input evidence, but differ in token-level addressability, embedding bottlenecks, and computation. These differences require explicit controls.
+
+## 5. Tensor representation and token construction
+
+For a batch of CIFAR images,
+
+$$X \in \mathbb{R}^{B\times3\times32\times32}.$$
+
+Apply nine frozen filters to luminance, obtaining
+
+$$F \in \mathbb{R}^{B\times9\times32\times32}.$$
+
+With patch side length $p=4$, the number of spatial locations is $S=(32/p)^2=64$.
+
+For location $r$, construct the conventional RGB token:
+
+$$t_r^{RGB}=E_{RGB}(X[r])+P_r+K_{RGB}.$$
+
+For filter or filter group $k$:
+
+$$t_{k,r}^{F}=E_k(F_k[r])+P_r+K_k.$$
+
+- $E_k$: projection into the common embedding space of dimension $D$.
+- $P_r$: spatial embedding shared by all evidence types at location $r$.
+- $K_k$: learned evidence-type or kernel identity embedding.
+
+For individual one-channel kernels, share the projection $E_F$ across kernels so that identity is separately controllable. For groups of unequal channel count, either use separate projections or pad to a common input size and share the projection. The latter makes the identity ablation cleaner, although the occupied input slots can still convey identity.
+
+```text
+[CLS]
+[RGB:0,0]      [RGB:0,1]      ... [RGB:7,7]
+[GRADIENT:0,0] [GRADIENT:0,1] ... [GRADIENT:7,7]
+[TEXTURE:0,0]  [TEXTURE:0,1]  ... [TEXTURE:7,7]
+[STRUCTURE:0,0][STRUCTURE:0,1]... [STRUCTURE:7,7]
+```
+
+Use only explicit spatial and type embeddings. Avoid a second learned sequence-index embedding, which would inadvertently encode type identity through token order.
+
+For fused tokens, concatenate the same patch values prior to the projection:
+
+$$t_r^{fused}=E_{fused}([X[r];F_1[r];\ldots;F_9[r]])+P_r.$$
+
+Note that a single $D$-dimensional fused token may compress evidence more aggressively than four $D$-dimensional separate tokens. A capacity-matched fused baseline is desirable if the initial study shows a benefit.
+
+## 6. Analytical kernel bank
+
+Start with fixed filters to avoid confounding architectural effects with external pretraining.
+
+| Group | Kernel | Size |
+|---|---|---|
+| Gradient | Sobel X | 3x3 |
+| Gradient | Sobel Y | 3x3 |
+| Gradient | Laplacian | 3x3 |
+| Texture | Gabor 0 degrees | 7x7 |
+| Texture | Gabor 45 degrees | 7x7 |
+| Texture | Gabor 90 degrees | 7x7 |
+| Texture | Gabor 135 degrees | 7x7 |
+| Structure | Gaussian | 5x5 |
+| Structure | Laplacian of Gaussian | 7x7 |
+
+```text
+Sobel X        Sobel Y        Laplacian
+
+-1  0  1      -1 -2 -1        0  1  0
+-2  0  2       0  0  0        1 -4  1
+-1  0  1       1  2  1        0  1  0
+```
+
+Illustrative analytical definitions, sampled on centered integer grids:
+
+$$G(x,y)=\exp[-(x^2+y^2)/(2\sigma^2)]$$
+
+$$\operatorname{LoG}(x,y)=(x^2+y^2-2\sigma^2)\exp[-(x^2+y^2)/(2\sigma^2)]$$
+
+$$g_\theta(x,y)=\exp[-(x^2+y^2)/7]\cos(1.8(x\cos\theta+y\sin\theta)).$$
+
+Use $\sigma=1$ initially for Gaussian and LoG. The LoG expression omits an overall scaling constant, which is immaterial after norm normalization. These are provisional choices, not optimized filter parameters.
+
+Implementation conventions:
+
+- Compute luminance from RGB in a consistent input range, e.g. $Y=0.299R+0.587G+0.114B$ on RGB values in [0,1].
+- Apply identical geometric augmentation to the source image before computing either RGB or filter tokens.
+- Convolve over the entire image before patchification; do not introduce artificial patch boundaries.
+- Use reflect padding, consistently across analytical and random controls.
+- Retain signed floating-point responses.
+- Zero-center derivative, LoG, and Gabor kernels to remove discrete DC leakage; retain Gaussian DC response.
+- Normalize kernel norms consistently, e.g. unit L2 norm, with documented treatment of smoothing filters.
+- If standardizing response channels, estimate mean and variance only from the relevant training subset and freeze them for evaluation. Do not use test statistics.
+- For the random-kernel control, match support, norm, and DC response where feasible. Keep random kernels frozen and record their generation seed.
+
+Gaussian smoothing is not independent new evidence; it is an intentionally different representation of the same image. Derivative filters may amplify noise, so robustness is an empirical question rather than an assumed property.
+
+## 7. Computational implications
+
+With $S$ spatial patches and $G$ additional feature types, including one CLS token,
+
+$$N_0=S+1,\qquad N=(G+1)S+1.$$
+
+For ordinary global self-attention, pair interactions per head scale as $N^2$.
+
+| Patch size | Spatial patches | Extra types | Sequence length | Attention pairs/head | Relative to same-patch baseline |
+|---|---:|---:|---:|---:|---:|
+| 4x4 | 64 | 0 | 65 | 4,225 | 1.00x |
+| 4x4 | 64 | 3 | 257 | 66,049 | 15.63x |
+| 4x4 | 64 | 9 | 641 | 410,881 | 97.25x |
+| 8x8 | 16 | 0 | 17 | 289 | 1.00x |
+| 8x8 | 16 | 3 | 65 | 4,225 | 14.62x |
+| 2x2 | 256 | 0 | 257 | 66,049 | 1.00x |
+| 2x2 | 256 | 3 | 1025 | 1,050,625 | 15.91x |
+
+These are pair counts, not total FLOPs or measured runtime. A rough per-block multiply-accumulate count with MLP expansion ratio 4 is
+
+$$12ND^2+2N^2D,$$
+
+ignoring normalization, biases, and other small operations. At $D=192$, moving from 65 to 257 tokens increases this estimate by roughly 4.58x, not 15.63x. Memory-efficient attention implementations can further change actual runtime and memory consumption.
+
+Start with grouped feature tokens (RGB plus gradient, texture, structure). Reserve individual-kernel tokens for later runs. The 2x2 RGB-only baseline has exactly the same sequence length as grouped heterogeneous 4x4 tokens, providing a particularly useful compute control.
+
+## 8. Experimental platform
+
+| Parameter | Initial value |
+|---|---|
+| Framework | PyTorch |
+| Dataset | CIFAR-100 |
+| Image resolution | 32x32 |
+| Patch size | 4x4 |
+| Embedding dimension | 192 |
+| Transformer blocks | 6 |
+| Attention heads | 6 |
+| Head dimension | 32 |
+| MLP expansion ratio | 4 |
+| Backbone parameters | Approximately 2.7M, excluding tokenizer/head |
+| Optimizer | AdamW |
+| Initial learning rate | 3e-4 |
+| Weight decay | 0.05 |
+| Schedule | Warmup + cosine decay |
+| Batch size | 128, or matched effective batch via accumulation |
+| Screening | 30 epochs, one seed |
+| Confirmation | 100 epochs, at least three seeds |
+| Precision | BF16 where supported, otherwise FP16 with gradient scaling |
+
+These are starting hyperparameters, not tuned results. Use a consistent augmentation recipe (initially random crop with padding and horizontal flip), label smoothing policy, dropout, optimizer exclusions, warmup fraction, and checkpoint selection criterion. Avoid architecture-specific tuning in screening; use equal tuning budgets if tuning becomes necessary.
+
+Tiny ImageNet at 64x64 is a possible follow-up where texture and multiscale features may be better resolved.
+
+## 9. Experimental matrix
+
+| ID | Configuration | Purpose |
+|---|---|---|
+| E00 | Vanilla ViT | Baseline |
+| E01 | Fixed filters only | Utility of structural evidence |
+| E02 | RGB + fixed filters fused by location | Same-evidence comparator |
+| E03 | RGB + fixed filters, separate group tokens | Primary hypothesis |
+| E04 | RGB + frozen random filters, separate group tokens | Meaningful-feature control |
+| E05 | RGB + additional independently projected RGB tokens | Sequence-length control |
+| E06 | E03 without type embeddings | Explicit identity ablation |
+| E07 | RGB + learned convolutional stem | Conventional hybrid comparator |
+| E08 | RGB + individual kernel tokens | Fine-grained evidence semantics |
+| E09 | RGB-only ViT with 2x2 patches | Matched sequence length to E03 |
+
+E05 should use separate learned projections, not identical repeated vectors. E04 should match kernel support and normalization. E06 removes explicit identity, not necessarily all implicit identity information: group-specific projections and response distributions may still reveal provenance. For a cleaner identity ablation, use shared projections with equal-sized inputs and no positional encoding based on sequence index.
+
+Additional useful controls if E03 wins:
+
+- Capacity-matched fused tokenizer/backbone, with actual parameter and compute counts reported.
+- RGB-only overlapping patch embeddings to control for the larger receptive fields introduced by filters.
+- Equal-step and equal-compute comparisons, in addition to equal-epoch comparisons.
+
+Later experiments:
+
+| ID | Configuration | Purpose |
+|---|---|---|
+| E10 | RGB + frozen pretrained VGG features | Learned prior knowledge |
+| E11 | RGB + frozen randomly initialized VGG features | Pretraining control |
+| E12 | RGB + fine-tuned VGG features | Trainable learned evidence |
+| E13 | Mixed spatial granularity | Feature tokens at coarser resolutions |
+| E14 | Global feature-map tokens | Orthogonal tokenization axis |
+| E15 | Alternating spatial and feature-type attention | Structured attention |
+
+VGG feature stages differ in resolution and channel count. Define alignment/pooling and projection policies explicitly before comparing E10-E12, and include a fused-channel counterpart to E10.
+
+## 10. Data and sample efficiency
+
+Reserve a stratified 5,000-image validation split from the official CIFAR-100 training set, leaving 45,000 training images. Preserve the official 10,000-image test set for confirmatory evaluation.
+
+| Training fraction | Images |
+|---|---:|
+| 5% | 2,250 |
+| 10% | 4,500 |
+| 25% | 11,250 |
+| 50% | 22,500 |
+| 100% | 45,000 |
+
+Use nested, stratified subsets with identical indices across architectures. Store the split manifests. Separate dataset/split seeds from model initialization and random-filter seeds.
+
+The primary expectation is improved sample efficiency at low data availability, potentially diminishing as data becomes plentiful.
+
+```text
+Accuracy
+  ^
+  |                         __________ Heterogeneous
+  |                   _____/__________ Conventional
+  |             _____/   _/
+  |        ____/      __/
+  |    ___/       ___/
+  | __/      ____/
+  +------------------------------------> Training data
+    5%  10%     25%       50%      100%
+```
+
+Illustration of a hypothesis only; no measurements exist yet.
+
+Fixed epochs imply fewer optimizer steps on smaller subsets. That is appropriate for one learning-curve protocol, but it conflates dataset availability with optimization budget. Repeat promising low-data experiments with matched optimizer steps/examples seen, and report both protocols. Repeated exposure to a small subset is not equivalent to additional unique training examples.
+
+## 11. Evaluation
+
+| Metric | Purpose |
+|---|---|
+| Top-1 accuracy | Primary outcome |
+| Top-5 accuracy | Broader recognition |
+| Validation cross-entropy | Predictive quality |
+| Accuracy vs. examples seen | Sample efficiency |
+| Accuracy vs. cumulative training FLOPs/time | Compute efficiency |
+| Time to target validation accuracy | Convergence |
+| Peak VRAM | Resource consumption |
+| Inference throughput and latency | Operational efficiency |
+| Expected calibration error | Confidence reliability |
+| Corruption accuracy by type/severity | Robustness |
+| Per-class accuracy | Distribution of benefits |
+
+Use [CIFAR-100-C](https://zenodo.org/records/3555552) for corruption evaluation. Interesting corruptions include Gaussian noise, motion blur, contrast, JPEG compression, and pixelation. Report clean accuracy and mean corruption accuracy across fixed corruption types and severities; do not tune on the corrupted test set.
+
+Report per-seed results, means, standard deviations, and paired differences using matched split/seed schedules. Three seeds provide a preliminary estimate of variability, not strong statistical evidence. Use additional seeds for ambiguous or publication-facing results. For model comparisons, retain per-example predictions if feasible for paired analyses.
+
+## 12. Attention diagnostics and interventions
+
+Because tokens have explicit provenance, aggregate attention by source and destination type for each layer/head. For attention matrix $A$, define
+
+$$M_{ab}=\frac{1}{|Q_a|}\sum_{i\in Q_a}\sum_{j\in K_b} A_{ij}.$$
+
+This measures mean attention mass assigned by query type $a$ to key type $b$. To compare unequal key-group sizes, also report mean per-key attention $M_{ab}/|K_b|$, or enrichment relative to uniform attention $M_{ab}/(|K_b|/N)$. Treat CLS separately; excluding it from columns means remaining row sums may be less than one.
+
+Example (synthetic values, not results):
+
+| Query / Key | RGB | Gradient | Texture | Structure |
+|---|---:|---:|---:|---:|
+| RGB | .42 | .31 | .17 | .10 |
+| Gradient | .28 | .25 | .15 | .32 |
+| Texture | .16 | .32 | .40 | .12 |
+| Structure | .33 | .41 | .09 | .17 |
+
+Investigate head specialization, differences by layer, class, and corruption type. Attention weights alone are not reliable causal explanations.
+
+Complement them with interventions:
+
+- Mask or remove one evidence group at inference.
+- Replace a group's responses with training-mean or shuffled responses, retaining its position/type metadata.
+- Compare resulting performance with matched RGB-token interventions.
+- Optionally train with token-group dropout to distinguish reliance on evidence from sensitivity to out-of-distribution missing tokens.
+
+Collect attention on a separate diagnostic subset, rather than disabling optimized attention paths during the timing benchmark.
+
+## 13. Notebook and implementation design
+
+Keep the experiment modular while allowing a notebook to orchestrate everything.
+
+```text
+shitvit/
+|-- notebooks/
+|   `-- plausibility-study.ipynb
+|-- src/
+|   |-- kernels.py
+|   |-- tokenizers.py
+|   |-- model.py
+|   |-- train.py
+|   |-- evaluate.py
+|   `-- attention.py
+|-- configs/
+|   |-- baseline.yaml
+|   |-- fused.yaml
+|   |-- heterogeneous.yaml
+|   `-- random-control.yaml
+|-- results/
+|-- tests/
+|-- requirements.txt
+`-- README.md
+```
+
+A single self-contained notebook is also acceptable for the first smoke test. Extract modules once the interface settles.
+
+```python
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+class VisualTokenizer(nn.Module):
+    def forward(self, x: torch.Tensor):
+        """Return (tokens [B,N,D], positions [N,2], type_ids [N]).
+
+        Tokens include any configured positional/type embeddings.
+        CLS is appended by the backbone, not by the tokenizer.
+        """
+        raise NotImplementedError
+
+
+def patchify(x, patch_size):
+    return F.unfold(
+        x, kernel_size=patch_size, stride=patch_size
+    ).transpose(1, 2)
+```
+
+Illustrative heterogeneous tokenizer core (not standalone code):
+
+```python
+# images: [B, 3, H, W]
+# responses: [B, K, H, W], computed on the whole image
+# pos: [1, S, D]; type_embed: [K+1, D]
+# feature_projection: shared Linear(p*p, D)
+
+rgb_tokens = rgb_projection(patchify(images, p))
+tokens = [rgb_tokens + pos + type_embed[0]]
+
+for k in range(responses.shape[1]):
+    response = responses[:, k:k+1]
+    feature_tokens = feature_projection(patchify(response, p))
+    tokens.append(feature_tokens + pos + type_embed[k+1])
+
+sequence = torch.cat(tokens, dim=1)
+```
+
+For grouped tokens, concatenate the relevant filter responses along their channel axis before patchification and projection. Return explicit position and type IDs for diagnostics. Implement fused and RGB-only variants behind the same API.
+
+The backbone should be indifferent to token provenance and sequence length. Use identical Transformer block implementations, normalization, pooling/classification heads, and initialization policies. For matched-seed experiments, initialize shared backbone weights identically, rather than allowing differing tokenizer initialization to advance the RNG before backbone initialization.
+
+Recommended tests:
+
+- Kernel responses to impulse, constant, horizontal/vertical edge, and sinusoidal inputs.
+- Patch ordering and shared position IDs across groups.
+- Correct sequence length and type IDs.
+- No trainable parameters in frozen kernel banks (register buffers).
+- Finite outputs and gradients in mixed precision.
+- Overfit a small batch for every tokenizer variant.
+- Identical input augmentation for RGB and response branches.
+- Reproducible split manifests and resume behavior.
+
+## 14. Compute budget and execution stages
+
+Do not assume a particular Colab GPU or current credit consumption rate. Measure throughput, peak VRAM, and credit burn on the assigned hardware.
+
+For uniform runs, estimated compute units are
+
+$$U=\frac{M\,R\,E\,t}{3600}c,$$
+
+where $M$ is the number of variants, $R$ seeds, $E$ epochs, $t$ measured seconds per epoch, and $c$ compute units per hour. For differing architectures or dataset sizes, sum individual estimates instead.
+
+Example only: 5 variants, 3 seeds, 30 epochs, 60 seconds/epoch, 5 units/hour gives 7.5 GPU hours and 37.5 units, excluding overhead. These are illustrative inputs, not a Colab quote or performance estimate.
+
+### Stage 0: Sanity checks
+
+1. Visualize actual kernel responses on the same source image.
+2. Validate tensor dimensions and trainability.
+3. Overfit a small batch.
+4. Benchmark a few hundred steps per variant.
+5. Confirm the baseline learns on a real training subset.
+
+### Stage 1: Screening
+
+Run E00, E02, E03, E04, and E05 for 30 epochs at 10% and 100% data, initially one seed: 10 runs. Add E09 early if affordable; it matches E03's sequence length exactly.
+
+Use validation results to choose confirmatory comparisons. Treat screening outcomes as exploratory, including any choices made after seeing them.
+
+### Stage 2: Confirmation
+
+Repeat the primary contrasts with at least three seeds and a longer training schedule (initially 100 epochs). Include E09, identity ablations, and corruption evaluation. Compare both fixed-epoch and compute-matched protocols. Evaluate the official test set only after the comparison protocol is fixed.
+
+Checkpoint model, optimizer, scheduler, AMP scaler if used, epoch/step, config, and RNG states. Persist split indices, kernel definitions, software versions, GPU type, code revision, and incremental JSONL/CSV metrics to durable storage. Do not depend on the Colab runtime filesystem surviving.
+
+## 15. Interpretation and go/no-go criteria
+
+| Observation | Interpretation |
+|---|---|
+| E03 beats E00 but not E02 | Feature augmentation helps; separate tokens have no demonstrated incremental advantage |
+| E03 beats E02 and E05 | Evidence consistent with independent addressability; remaining compute/capacity confounds require E09 and matched-budget tests |
+| E03 beats E04 | Analytical kernel structure may contribute |
+| E04 also beats E00 | Extra projections, locality, or token capacity may contribute |
+| E03 improves mainly at low data fractions | Consistent with useful inductive bias |
+| E03 improves corruption but not clean accuracy | Potential robustness advantage |
+| E03 wins at equal epochs but loses at equal compute | Representation may help, but efficiency claim unsupported |
+| No reliable improvement | Negative result constraining the hypothesis |
+
+Provisional practical threshold: a reproducible improvement of two percentage points over the strongest relevant control in the limited-data regime warrants further investigation. This is a proposed effect-size threshold, not a statistical significance criterion.
+
+The major caveat is that independent feature tokens increase sequence length, activation capacity, and computational cost. E02 also differs from E03 in projection bottleneck and parameterization. We cannot attribute all observed differences solely to token semantics without further controls.
+
+## 16. Second hypothesis: orthogonal tokenization axes
+
+This is distinct from making multiple tokens per spatial patch and is worth preserving even if E03 fails.
+
+Given feature tensor $F\in\mathbb{R}^{H\times W\times C}$, conventional spatial tokenization reshapes it to
+
+$$T_{spatial}\in\mathbb{R}^{(HW)\times C},$$
+
+while feature-axis tokenization reshapes it to
+
+$$T_{feature}\in\mathbb{R}^{C\times(HW)}.$$
+
+```text
+                     Feature tensor H x W x C
+                                |
+               +----------------+----------------+
+               |                                 |
+        Slice spatial axis                 Slice feature axis
+               |                                 |
+      Each token describes                Each token describes
+      multiple features at                spatial distribution
+      one spatial location                of one feature
+               |                                 |
+               +----------------+----------------+
+                                |
+                        Shared attention
+```
+
+For each filter $k$, construct a global token
+
+$$u_k=E_{global}(\operatorname{vec}(F_k))+K_k+P_{global}.$$
+
+The projection may operate on a downsampled spatial grid to constrain dimensionality. Do not use only global average pooling if the hypothesis depends on retaining spatial distribution.
+
+Appending nine global response tokens to 64 RGB tokens plus CLS gives $N=74$, only $74^2/65^2\approx1.30$ times baseline attention pairs. In contrast, nine local filter tokens per RGB patch give $N=641$.
+
+Potential E14 variants:
+
+- Flattened global feature maps.
+- Spatially pooled grids per feature.
+- Several coarse regions per feature (mixed granularity).
+- Global RGB summary tokens as a matched-length control.
+- Random global feature maps as a meaningful-filter control.
+
+The potential benefit is allowing localized spatial content to attend directly to global feature distributions. The cost is a possible loss of fine-grained spatial information in the global projection, and resolution-specific projection parameters unless adaptive pooling or a resolution-independent encoder is used.
+
+XCiT offers related channel-axis attention, but this proposal combines different token semantics in one sequence. Novelty is unestablished.
+
+## 17. Further speculative direction: kernels as entities
+
+The earlier conversation also raised the possibility of making kernel identities or actual coefficient arrays directly attendable. This is not the same as embedding a response map.
+
+A possible future formulation would encode a kernel $W_k$ as a token $q_k=E_W(W_k)$ and pair it with response tokens carrying the same identity. If all kernels are fixed, these tokens are image-independent and may amount to learned constants; compare with ordinary type embeddings. A more meaningful extension could involve variable or dynamically selected kernels. No concrete experiment has been specified for this direction yet.
+
+## 18. Project naming and publication posture
+
+- SHITViT: Speculative Heterogeneous Input Tokenization for Vision Transformers.
+- HETViT: Heterogeneous Evidence Tokenization for Vision Transformers, should respectable nomenclature become necessary.
+- SHITViT: A Negative Result, should it not.
+
+The proposed architecture, experimental settings, and effect threshold are provisional. No training runs, implementation benchmarks, or exhaustive prior-art/name searches have been performed. The code snippets are implementation sketches, not a finished notebook. All illustrative plots and attention matrices are explicitly hypothetical. A negative result is a useful deliverable if the protocol is reproducible and the controls are sound.
+
+
+The immediate goal is not to establish a new SOTA architecture. It is to cheaply determine whether there is enough signal in the hypothesis to justify a more serious investigation.
+
+## 19. Claude's notes (added 2026-12-07)
+
+These notes are additions by Claude (the coding agent), kept separate so the original proposal
+above stays readable as written. Where they change the plan, the change is stated here, not
+silently edited into earlier sections.
+
+### 19.1 Prior art, checked 2026-12-07
+
+| Work | What it does | Bearing on this study |
+|---|---|---|
+| [ChannelViT (Bao et al., ICLR 2024)](https://arxiv.org/abs/2309.16108) | One set of patch tokens per input channel, shared patch projection, learned channel embedding; hierarchical channel sampling during training | Closest precedent. E08 (individual kernel tokens with shared projection and identity embedding) is essentially ChannelViT applied to filter-response channels. Cite it, and use its design choices (shared projection, channel embedding) as the reference implementation for E08 |
+| [SatMAE (Cong et al., NeurIPS 2022)](https://arxiv.org/abs/2207.08051) | Multispectral bands grouped into separate token sets with a group (spectral) encoding; reports grouping helps | E03's layout (grouped evidence tokens sharing spatial position, plus a group embedding) has a precedent, for physical bands rather than derived filter responses |
+| [MultiMAE (Bachmann et al., ECCV 2022)](https://arxiv.org/abs/2204.01678) | RGB, depth and semantic maps as separate token sets with shared positions in one ViT | Same "heterogeneous token sets" pattern, for separately measured or predicted modalities, under masked pretraining |
+| [DaViT (Ding et al., ECCV 2022)](https://arxiv.org/abs/2204.03645) | Alternates spatial-window attention with channel-group attention, where each channel token spans the whole image | Directly relevant to §16 and E14/E15, alongside XCiT |
+| [Scaling the Scattering Transform (Oyallon et al., ICCV 2017)](https://arxiv.org/abs/1703.08961) | Fixed wavelet-scattering front end for CNNs; hybrids beat end-to-end networks in the small-sample regime (CIFAR-10 subsets, STL-10) | Supports H1/H3 for CNNs. The question here is whether the same prior helps a ViT, and whether it matters how the evidence is tokenized |
+
+What remains open, as far as these searches found: fixed analytical filter responses of an RGB
+image presented as their own token types to a from-scratch ViT, compared against the same
+evidence fused per patch and against random filters. Phrase the contribution as "a controlled
+test of addressability for derived evidence", not as a new tokenization idea. The searches were
+not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-data ViT work.
+
+### 19.2 Protocol changes I recommend
+
+1. **Measure noise before screening.** The go/no-go threshold is 2 points, but one-seed screening
+   cannot resolve 2 points if seed-to-seed spread is around 1 point, which is plausible for small
+   ViTs on CIFAR-100 subsets. Run E00 with 3 seeds at 10% and 100% data first, then read the
+   screen against that spread.
+2. **Make matched optimizer steps the primary low-data protocol.** At 10% data (4,500 images),
+   batch 128 and 30 epochs give about 1,050 steps, too few for a ViT trained from scratch to learn
+   much, so differences would mostly reflect early-optimization speed. Use a fixed step budget for
+   every data fraction (for example the step count of 30 epochs at 100%, about 10.5k steps), and
+   keep fixed-epoch runs as the secondary protocol §10 already describes.
+3. **The augmentation recipe matters as much as the architecture.** ViTs trained from scratch on
+   CIFAR depend heavily on strong augmentation and regularization (RandAugment, mixup/cutmix,
+   stochastic depth). Under the weak recipe in §8 (crop and flip), filter tokens may "win" only by
+   making up for missing regularization. Screen with the weak recipe for cost, but confirm the
+   main contrasts (E00, E02, E03, E04) under one standard strong recipe as well.
+4. **Normalize each response group.** Sobel, Gabor and Gaussian outputs differ in scale by large
+   factors. Standardize per channel using statistics from the training split (§6 already allows
+   this; make it required), or the group projections learn scale rather than content.
+5. **Keep the whole pipeline on the GPU.** Colab VMs have 2 vCPUs. CIFAR-100 as uint8 is about
+   150 MB, so hold the training split in GPU memory and do augmentation and filtering on the GPU.
+   A CPU DataLoader would be the bottleneck and would make the timing comparisons meaningless.
+6. **Precision.** A T4 has no fast BF16, so use FP16 with gradient scaling there, or use an L4.
+   Record which one was used: §8's "BF16 where supported" makes runs differ by hardware otherwise.
+7. **Expected cost (to be replaced by Stage 0 measurements).** The backbone is about 2.7M
+   parameters, and E03 uses 257 tokens. My rough expectation is tens of seconds per epoch on a T4
+   for E00 and a few times that for E03 and E09. A full screening run would then cost well under a
+   compute unit, with the session overhead (~1-2 minutes) comparable to the run itself. If Stage 0
+   confirms this, run several variants sequentially in one session, and spend the budget on more
+   seeds (5 instead of 3) rather than more epochs. Balance at start: 600 units (see
+   `docs/colab-ledger.md`).
+
+### 19.3 Revised execution order
+
+- **Stage 0a (local CPU, this laptop):** `shitvit/` package with kernels, tokenizers (RGB, fused,
+  heterogeneous, random-filter, extra-RGB), the backbone and the training loop; the §13 tests;
+  overfit a small batch with every tokenizer. Local torch is 2.2.2 (the last x86-macOS build), so
+  this is slow but costs nothing.
+- **Stage 0b (Colab, short):** throughput and VRAM per variant on a T4 (and an L4 for
+  comparison), a few hundred steps each, and E00 learning on a real subset. This produces the
+  cost table that sizes Stage 1.
+- **Stage 1:** first the E00 seed-variance runs (19.2.1), then the screen from §14 under both
+  protocols, with E09 included from the start since it is cheap.
+- Stage 2 as in §14.

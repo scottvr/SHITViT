@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+
+# owner notes and machine-specific helpers (kept local)
+CLAUDE.md
+tools/colab/
+*.egg-info/
+build/
+work/
+NOTES-LOCAL.md
+
+# model weights and datasets never go in git
+*.pt
+*.pth
+*.ckpt
+data/

@@ -1,0 +1,12 @@
+=== job smoke start 12:36:24Z
+{'device': 'cpu', 'torch': '2.14.1+cpu', 'shitvit': '0.0.1', 'secs': 1.031, 'finite': True}
+=== exit 0 after 15s: python -u -c 
+import json, time, torch, shitvit
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+t = time.time(); x = torch.randn(512, 512, device=dev)
+for _ in range(20): x = torch.tanh(x @ x / 512)
+if dev == 'cuda': torch.cuda.synchronize()
+out = dict(device=dev, torch=torch.__version__, shitvit=shitvit.__version__, secs=round(time.time() - t, 3), finite=bool(torch.isfinite(x).all()))
+print(out); json.dump(out, open('results/smoke.json', 'w'))
+
+EXIT=0

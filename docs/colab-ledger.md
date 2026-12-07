@@ -1,0 +1,15 @@
+# Colab compute-unit ledger
+
+One row per Colab session, appended by `tools/colab/remote/ssh_run.sh` when it stops the session
+(manual sessions: add a row by hand). "Before" and "after" are `colab usage` balances; the after
+figure can lag billing by a few minutes, so a gap between one row's "after" and the next row's
+"before" is late billing for the earlier session, not a leak (unless a session was left running:
+check `colab sessions`).
+
+| When (local) | Session | Runtime | Wall | Before | After | Spent | Status | Purpose |
+|---|---|---|---|---:|---:|---:|---|---|
+| 2026-12-07 06:20 | (none) | - | - | 600.00 | 600.00 | 0.00 | opening balance | ledger started; no sessions running |
+| 2026-12-07 06:21 | shv-smoke | cpu | 1 min | 600.00 | 600.00 | 0.00 | copy failed | tooling round-trip test (CPU) |
+| 2026-12-07 06:22 | shv-probe | cpu | 2 min | 600.00 | ? | ~0 | ssh 403 x6, stopped | manual: ssh readiness probe (403 persisted 90 s) |
+| 2026-12-07 06:35 | shv-smoke | cpu | 1 min | 600.00 | 600.00 | 0.00 | copy failed | tooling round-trip test after re-auth (CPU) |
+| 2026-12-07 06:37 | shv-smoke | cpu | 2 min | 600.00 | 600.00 | 0.00 | EXIT=0 | tooling round-trip test, CLI 0.8.1 (CPU) |
