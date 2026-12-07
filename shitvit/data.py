@@ -18,6 +18,11 @@ import torch
 FRACTIONS = (0.05, 0.10, 0.25, 0.50, 1.00)
 
 
+# content_digest of the official CIFAR-100 python archive (md5 eb9058c3a382ffc7106e4002c42a8d85),
+# decoded; the Hugging Face mirror decodes to identical bytes, order and labels (checked
+# 2026-12-07). load_cifar100 refuses data that does not match.
+EXPECTED_DIGEST = {"train": "3f04bb596c34a28a", "test": "9f0797cda23af323"}
+
 HF_URL = "https://huggingface.co/datasets/uoft-cs/cifar100/resolve/main/cifar100/{split}-00000-of-00001.parquet"
 
 
@@ -48,7 +53,7 @@ def load_cifar100(root: str, train: bool = True) -> tuple[torch.Tensor, torch.Te
     official python archive already extracted in root (torchvision layout, no download); the
     Hugging Face parquet mirror (uoft-cs/cifar100), which is ~600x faster to fetch than the
     Toronto server (90 kB/s on 2026-12-07, so a download took ~30 min and stalled a Colab run).
-    The mirror's content was checked against the official archive; see tests/test_data_digest.py.
+    Whatever the source, the decoded content must match EXPECTED_DIGEST.
     """
     import os
     import urllib.request
@@ -56,6 +61,8 @@ def load_cifar100(root: str, train: bool = True) -> tuple[torch.Tensor, torch.Te
     cache = os.path.join(root, f"cifar100-{split}.pt")
     if os.path.exists(cache):
         d = torch.load(cache)
+        if d.get("digest") != EXPECTED_DIGEST[split]:
+            raise RuntimeError(f"{cache}: digest {d.get('digest')} != {EXPECTED_DIGEST[split]}; delete it")
         return d["x"], d["y"]
     os.makedirs(root, exist_ok=True)
     if os.path.isdir(os.path.join(root, "cifar-100-python")):
@@ -72,7 +79,10 @@ def load_cifar100(root: str, train: bool = True) -> tuple[torch.Tensor, torch.Te
                     f.write(chunk)
             os.replace(tmp, pq_path)
         x, y = _from_parquet(pq_path)
-    torch.save({"x": x, "y": y, "digest": content_digest(x, y)}, cache)
+    dg = content_digest(x, y)
+    if dg != EXPECTED_DIGEST[split]:
+        raise RuntimeError(f"CIFAR-100 {split}: content digest {dg} != expected {EXPECTED_DIGEST[split]}")
+    torch.save({"x": x, "y": y, "digest": dg}, cache)
     return x, y
 
 
