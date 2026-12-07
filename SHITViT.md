@@ -684,7 +684,40 @@ not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-
    value of the evidence. If they matter, add a variant with a larger type-embedding init (for
    example std 0.2) or a higher learning rate on the type embeddings, and report both.
 
-### 19.3 Revised execution order
+### 19.3 Stage 1a result: E00 seed-to-seed spread (2026-12-07)
+
+Three seeds of the E00 baseline on a T4 (FP16), seeds varying initialisation, batch order and
+augmentation with the data split held fixed (split seed 0). Final validation top-1 on the 5,000
+held-out training images; `results/colab/2026-12-07-seedvar-t4`, 0.80 units.
+
+| Data | Protocol | Steps | Mean top-1 | SD over seeds | Range |
+|---|---|---:|---:|---:|---|
+| 100% | 30 epochs | 10,530 | 53.68 | 0.14 | 53.52-53.80 |
+| 10% | matched steps | 10,530 | 22.17 | 0.23 | 21.98-22.42 |
+| 10% | 30 epochs | 1,050 | 19.19 | 0.72 | 18.44-19.88 |
+
+What this means:
+
+- **Seed noise is well below the 2-point threshold** for the 100% and matched-step protocols.
+  Paired comparisons with shared seeds should be tighter still. One seed is enough to screen
+  under these two protocols; the fixed-epoch 10% protocol is noisier and undertrained (training
+  loss still 2.8 and falling at the end).
+- **Under matched steps, 10% data turns into memorisation.** Training loss reaches its floor
+  (about 0.78 with label smoothing 0.1) by about step 2,000. Validation accuracy plateaus near 21%
+  from then on while validation loss drifts up, and calibration degrades (ECE about 0.18 against
+  about 0.02 at 100%). So the low-data comparison with crop+flip only mostly measures how well
+  an inductive bias resists memorising 4,500 images. That is close to what H1 asks, but it also
+  makes §19.2.3 urgent: with stronger augmentation the baseline will be much stronger at 10%,
+  and a filter-token advantage could shrink or vanish.
+- **At 100%, 30 epochs is not converged** (+1.3 points over the last third). Comparisons are
+  fair at a fixed budget, but absolute numbers will rise with the 100-epoch confirmation runs.
+- Not yet measured: variance from the **data split** itself (which 4,500 images form the 10%
+  subset). At 10% that may exceed seed noise; one extra split seed in Stage 2 would show it.
+- The 5,000-image validation set has a binomial standard error of about 0.6-0.7 points per
+  model. Different models scored on the same images are paired, so this matters less for
+  differences, but it is another reason to keep the official test set for confirmation.
+
+### 19.4 Revised execution order
 
 - **Stage 0a (local CPU, this laptop):** `shitvit/` package with kernels, tokenizers (RGB, fused,
   heterogeneous, random-filter, extra-RGB), the backbone and the training loop; the §13 tests;

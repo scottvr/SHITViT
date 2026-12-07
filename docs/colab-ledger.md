@@ -15,3 +15,4 @@ check `colab sessions`).
 | 2026-12-07 06:37 | shv-smoke | cpu | 2 min | 600.00 | 600.00 | 0.00 | EXIT=0 | tooling round-trip test, CLI 0.8.1 (CPU) |
 | 2026-12-07 07:48 | shv-bench | T4 | 54 min | 600.00 | 598.93 | 1.07 | cap reached | Stage 0b: per-variant throughput + E00 5-epoch learning check (T4) |
 | 2026-12-07 08:05 | shv-bench2 | T4 | 12 min | 598.93 | 598.68 | 0.25 | EXIT=0 | Stage 0b retry (HF data mirror): throughput per variant + E00 5-epoch check (T4) |
+| 2026-12-07 08:50 | shv-seedvar | T4 | 44 min | 598.68 | 597.88 | 0.80 | EXIT=0 | Stage 1a: E00 seed variance, 3 seeds x (100% 30ep, 10% matched steps, 10% 30ep) (T4) |
