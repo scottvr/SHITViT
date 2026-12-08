@@ -7,9 +7,10 @@ current code without small changes.
 
 | Script | What it was for |
 |---|---|
-| edge_outliers.py | Filter-channel outliers under each augmentation (§19.4, §19.7 tables) |
+| edge_outliers.py | Filter-channel outliers under each augmentation (§19.4, §19.7 tables); the strong column used the rejected resampling version until 2026-12-08 |
 | padcheck.py | First zero-pad vs reflect-pad artefact check (superseded by edge_outliers.py) |
 | e08_overfit.py | E08's slow start with a shared projection (§19.2.8) |
+| strong_sd_shift.py | Per-channel SD shift under each augmentation; rejected resampling (§19.7) |
 | pick_budget.py | Mechanical 10% step-budget rule; does not reproduce 2,500 (negative result) |
 
 A trick not saved as a file: to check what a Colab job will run without a VM, put a stub

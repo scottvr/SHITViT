@@ -799,30 +799,85 @@ these before they enter a screen:
    E00 pilot, since stronger augmentation moves the plateau later.
 
 **The strong recipe as implemented** (`--aug strong --mixup 0.8 --drop-path 0.1`):
-`data.augment_strong` does one affine resampling per image with reflection fill (zoom-in to
-60-100% of the area, rotation up to ±15°, shift up to ±1/8 of the side, horizontal flip), then
-brightness, contrast and saturation jitter (±40%); mixup with Beta(0.8, 0.8) in the training
-loop; stochastic depth 0.1. No black fill and no pasted rectangles (so no cutmix or random
-erasing). Re-measured as §19.4 asks, fraction of responses beyond 6 SD (5,000 training images,
-statistics fitted unaugmented):
+the weak recipe's reflect-padded crop and flip, then brightness, contrast and saturation jitter
+(±40%) per image (`data.augment_strong`); mixup with Beta(0.8, 0.8) in the training loop;
+stochastic depth 0.1. No black fill and no pasted rectangles (so no cutmix or random erasing).
 
-| Kernel | Unaugmented | Zero-pad crop | Reflect-pad crop | Strong |
+A first version also did one bilinear affine resampling per image (zoom-in, rotation up to
+±15°, shifts; reflection fill). Measured against unaugmented images, it shrank the standardised
+SD of the high-frequency filter channels by 15-34% (Laplacian x0.66, Gabors x0.75) while RGB was
+unchanged: a train/eval shift that hits filter tokens only, the same kind of confound as §19.4.
+It is kept as `augment_strong(..., resample=True)` but not used. Per-channel SD relative to
+unaugmented images (`scripts/archive/strong_sd_shift.py`):
+
+| Recipe | RGB | Sobel | Laplacian | Gabor | Gaussian | LoG |
+|---|---:|---:|---:|---:|---:|---:|
+| Reflect crop + flip | 1.00 | 0.99 | 1.02 | 0.97-1.01 | 1.00 | 0.99 |
+| With resampling (rejected) | 0.99-1.01 | 0.85 | 0.66 | 0.75-0.77 | 1.04 | 0.83 |
+| Strong, as used | 1.02-1.05 | 0.97 | 1.04 | 0.97-1.00 | 1.05 | 0.98 |
+
+Fraction of responses beyond 6 SD (`scripts/archive/edge_outliers.py`, 5,000 training images):
+
+| Kernel | Unaugmented | Zero-pad crop | Reflect-pad crop | Strong, as used |
 |---|---:|---:|---:|---:|
-| Sobel x | 5.9e-4 | 93.4e-4 | 5.8e-4 | 3.6e-4 |
-| Laplacian | 4.4e-4 | 72.0e-4 | 5.7e-4 | 1.3e-4 |
-| Gabor 0 | 17.6e-4 | 154.2e-4 | 17.9e-4 | 6.2e-4 |
-| Gabor 90 | 15.4e-4 | 164.7e-4 | 16.9e-4 | 5.5e-4 |
-| LoG | 1.0e-4 | 32.1e-4 | 1.2e-4 | 0.8e-4 |
+| Sobel x | 5.9e-4 | 93.4e-4 | 5.8e-4 | 10.6e-4 |
+| Laplacian | 4.4e-4 | 72.0e-4 | 5.7e-4 | 13.6e-4 |
+| Gabor 0 | 17.6e-4 | 154.2e-4 | 17.9e-4 | 21.0e-4 |
+| Gabor 90 | 15.4e-4 | 164.7e-4 | 16.9e-4 | 19.6e-4 |
+| LoG | 1.0e-4 | 32.1e-4 | 1.2e-4 | 3.0e-4 |
 
-No border artefact. The strong recipe has somewhat fewer extreme responses than unaugmented
-images (bilinear resampling smooths slightly, and contrast jitter scales edges down), a mild
-train/eval shift that applies equally to RGB tokens. An E00 pilot (`jobs/launch_strongpilot.py`)
-gives the curve for choosing the strong arm's 10% budget; that choice is made with the owner.
-(A mechanical rule, "first step within 1 point of the pilot's best", gives 1,500 rather than
-2,500 on the weak-recipe curve, so the budget stays a judgment made from the curve.)
+The strong recipe's tails are 1.2-3x heavier (contrast jitter up to x1.4 scales every edge,
+and RGB gets the same jitter); no border artefact like zero padding's 10-16x. An E00 pilot
+(`jobs/launch_strongpilot.py`) gives the curve for choosing the strong arm's 10% budget; that
+choice is made with the owner. (A mechanical rule, "first step within 1 point of the pilot's
+best", gives 1,500 rather than 2,500 on the weak-recipe curve, so the budget stays a judgment
+made from the curve; `scripts/archive/pick_budget.py`.)
 
 **The screen** (`jobs/launch_screen.py`): E00, E02, E03, E04, E05 and E09, seeds 0-2, one T4
 session per seed, run one after another (Colab refused a second concurrent GPU session).
 Each run also saves per-example validation predictions (`val_preds.npz`:
 top-5 classes and top-1 confidence) for paired comparisons. Estimated cost from §19.2.7: about
 2.3 hours and 2.5 units per seed, about 7.5 units in all.
+
+### 19.8 Seed-0 screen (partial) and three added controls (2026-12-08)
+
+Seed 0 only, so these are hints, not results. Validation top-1 at 10% data, 2,500 steps, reflect
+padding (`results/colab/2026-12-07-screen-t4-s0`); E00's seed SD in Stage 1a was 0.2-0.7 points:
+
+| Step | E00 | E02 fused | E03 separate | E04 random sep. | E05 extra RGB | E09 2x2 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 20.4 | 24.4 | 25.0 | 24.7 | 20.5 | 19.5 |
+| 1,500 | 21.0 | 24.8 | 23.8 | 24.4 | 21.5 | 19.5 |
+| 2,500 | 22.2 | 24.7 | 23.6 | 23.9 | 21.5 | 19.8 |
+
+At 100% data (30 epochs): E00 54.26, E02 54.78.
+
+What seed 0 hints:
+- Filter evidence helps at low data (+1.4 to +2.6 over E00), and the gain shrinks at 100%.
+- More tokens without new evidence do not help (E05, E09 at or below E00), so the gain is not
+  sequence length or extra projections.
+- Separate tokens are not ahead of fused at the end (E03 1.1 below E02 at about 4x the cost).
+  E03 peaks earlier (25.0 at step 1,000) and then declines, so the 256-token variants may
+  overfit sooner; the 2,500-step budget, fixed from E00, may favour 64-token models. Read the
+  three-seed curves, not just the final point, before concluding anything about H4.
+- Analytical and random filters give about the same result (E03 vs E04, 0.3 points), so H3 is
+  not supported so far: the benefit may come from any fixed 7x7 local features, or simply from
+  the larger receptive field crossing patch borders.
+
+Three cheap controls (64 tokens each), added to tell those explanations apart. Interpretation
+written before they ran:
+
+| ID | Configuration | If it matches E02 | If it matches E00 |
+|---|---|---|---|
+| E00o | RGB only, each token sees a 10x10 window (patch plus 3 pixels each side, reflect at the border), stride 4 | The gain is receptive field, not filter evidence | Filter responses add something beyond seeing more pixels |
+| E02r | E02 with E04's frozen random bank | Any fixed local features help: H3 fails for fused tokens too | Analytical filters matter when fused |
+| E02t | E02 with a trainable bank (initialised from the random bank) | A learned conv stem does as well (the §9 E07 comparator) | Fixed filters help; learning them at 10% data does not |
+
+Jobs: `jobs/launch_screen_s0rest.py` finishes seed 0 (its first session was lost when this Mac
+slept: Colab reclaims a session roughly 35-40 minutes after its client stops polling).
+`jobs/launch_controls.py` runs the three controls for seeds 0-2 under all three protocols (~1.2 h,
+~1.3 units).
+
+Held until three seeds are in: E06/E06s/E06t, E08 and the H7 attention mask, which only dissect
+an E03-over-E02 advantage that seed 0 does not show. The screen keeps no model weights, so H2/H8
+(corruption) cannot be read from it; they need the Stage 2 runs (or a run that saves weights).

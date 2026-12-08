@@ -19,3 +19,4 @@ check `colab sessions`).
 | 2026-12-07 08:56 | (none) | - | - | 597.88 | 597.77 | 0.11 | reconciliation | late billing for shv-seedvar; no sessions running. Night total 600.00 -> 597.77 = 2.23 units |
 | 2026-12-07 22:10 | shv-screen-s1 | T4 | 1 min | 597.65 | 597.65 | 0.00 | session not created | Stage 1 screen, seed 1 (overlaps s0/s2: spend shared) |
 | 2026-12-07 22:11 | shv-screen-s2 | T4 | 1 min | 597.65 | 597.65 | 0.00 | session not created | Stage 1 screen, seed 2 (overlaps s0/s1: spend shared) |
+| 2026-12-08 03:31 | shv-screen-s0 | T4 | 331 min | 597.77 | 596.11 | 1.66 | interrupted | Stage 1 screen, seed 0 (6 variants x 3 protocols, reflect pad) |

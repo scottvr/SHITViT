@@ -83,6 +83,23 @@ class RGBTokenizer(TokenizerBase):
         return self.finish([self.proj(patchify(self.norm_rgb(images), self.patch))])
 
 
+class OverlapRGBTokenizer(TokenizerBase):
+    """E00o: RGB-only tokens whose window overlaps the neighbouring patches by `halo` pixels on
+    each side (reflect padding at the image border), so each token sees the same receptive
+    field as a fused filter token (patch + the 7x7 kernels' radius of 3). Receptive-field
+    control for E02 (§9 "RGB-only overlapping patch embeddings")."""
+
+    def __init__(self, dim=192, img_size=32, patch=4, halo=3):
+        super().__init__(dim, img_size, patch, ["rgb"])
+        self.halo, self.win = halo, patch + 2 * halo
+        self.proj = nn.Linear(3 * self.win * self.win, dim)
+
+    def forward(self, images):
+        x = F.pad(self.norm_rgb(images), (self.halo,) * 4, mode="reflect")
+        t = F.unfold(x, kernel_size=self.win, stride=self.patch).transpose(1, 2)
+        return self.finish([self.proj(t)])
+
+
 class ExtraRGBTokenizer(TokenizerBase):
     """E05: RGB plus `extra` additional RGB token sets, each with its own projection (not repeated
     vectors), so the sequence length matches the grouped heterogeneous tokenizer."""

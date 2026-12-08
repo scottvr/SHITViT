@@ -11,7 +11,8 @@ import torch
 
 from .kernels import ResponseBank, analytical_bank, random_bank
 from .model import Backbone, ViT
-from .tokenizers import ExtraRGBTokenizer, FusedTokenizer, HeteroTokenizer, RGBTokenizer
+from .tokenizers import (ExtraRGBTokenizer, FusedTokenizer, HeteroTokenizer, OverlapRGBTokenizer,
+                         RGBTokenizer)
 
 VARIANTS = {
     "E00": "vanilla ViT, RGB patches",
@@ -26,6 +27,10 @@ VARIANTS = {
     "E07": "RGB + learned (trainable) conv bank, separate group tokens",
     "E08": "RGB + individual kernel tokens, shared projection (ChannelViT-style)",
     "E09": "RGB-only ViT with 2x2 patches (sequence length of E03)",
+    # added 2026-12-08 after the seed-0 screen (SHITViT.md §19.8); 64 tokens each
+    "E00o": "RGB-only, overlapping 10x10 windows at stride 4 (receptive field of a fused token)",
+    "E02r": "RGB + frozen random filters fused by location (E02 with E04's bank)",
+    "E02t": "RGB + trainable filter bank fused by location (init from the random bank)",
 }
 
 
@@ -56,6 +61,13 @@ def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_see
         return HeteroTokenizer(fixed(), dim, img_size, patch, grouping="kernel", shared_proj=True)
     if variant == "E09":
         return RGBTokenizer(dim, img_size, 2)
+    if variant == "E00o":
+        return OverlapRGBTokenizer(dim, img_size, patch)
+    if variant == "E02r":
+        return FusedTokenizer(ResponseBank(*random_bank(filter_seed)), dim, img_size, patch)
+    if variant == "E02t":
+        k, n, g = random_bank(filter_seed)
+        return FusedTokenizer(ResponseBank(k, n, g, trainable=True), dim, img_size, patch)
     raise KeyError(f"unknown variant {variant}; known: {', '.join(VARIANTS)}")
 
 

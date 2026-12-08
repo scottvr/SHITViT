@@ -123,7 +123,8 @@ def test_patchify_order():
 
 
 EXPECTED_N = {"E00": 64, "E01": 64, "E02": 64, "E03": 256, "E04": 256, "E05": 256, "E06": 256,
-              "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256}
+              "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256,
+              "E00o": 64, "E02r": 64, "E02t": 64}
 
 
 @pytest.mark.parametrize("variant", list(VARIANTS))
@@ -219,3 +220,16 @@ def test_overfit_small_batch(variant):
         loss.backward()
         opt.step()
     assert loss.item() < OVERFIT_LIMIT.get(variant, 0.1), loss.item()
+
+
+def test_overlap_tokenizer_receptive_field():
+    """E00o's token for patch (1,1) (pixels 4-7) sees pixels 1-10, like a fused token whose 7x7
+    filters reach 3 pixels past the patch; pixel 0 and 11 are outside it."""
+    tok = build("E00o", 0, dim=16, depth=1, heads=2).tokenizer
+    x = torch.rand(1, 3, 32, 32)
+    base = tok(x)[0, 9]                                   # row 1, col 1 of the 8x8 grid
+    def changed(r, c):
+        y = x.clone(); y[0, :, r, c] += 0.5
+        return not torch.allclose(tok(y)[0, 9], base)
+    assert changed(1, 1) and changed(10, 10) and changed(5, 1)
+    assert not changed(0, 5) and not changed(11, 5) and not changed(5, 11)

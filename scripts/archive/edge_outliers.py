@@ -12,7 +12,7 @@ x = x[:5000].float() / 255
 bank = ResponseBank(*analytical_bank()); bank.fit_stats(x)
 g = lambda: torch.Generator().manual_seed(0)
 sets = {"none": x, "zero": augment(x, g(), pad_mode="zero"), "reflect": augment(x, g()),
-        "strong": augment_strong(x, g())}
+        "resample": augment_strong(x, g(), resample=True), "strong": augment_strong(x, g())}
 with torch.no_grad():
     fr = {k: (bank(v).abs() > 6).float().mean((0, 2, 3)) for k, v in sets.items()}
 print("| Kernel | " + " | ".join(sets) + " |")

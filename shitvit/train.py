@@ -254,7 +254,7 @@ def main(argv=None):
         if a.mixup > 0:   # lambda from (seed, step) alone, so resuming needs no extra state
             import numpy as np
             lam = float(np.random.default_rng([a.seed, step]).beta(a.mixup, a.mixup))
-            mp = torch.randperm(len(bi), generator=gen, device=dev)
+            mp = torch.rand(len(bi), generator=gen, device=dev).argsort()   # pattern proven on CUDA
             xb = lam * xb + (1 - lam) * xb[mp]
         if step == timing_skip or (t_mark is None and step > timing_skip):
             if dev.type == "cuda":
