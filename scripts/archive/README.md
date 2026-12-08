@@ -11,6 +11,7 @@ current code without small changes.
 | padcheck.py | First zero-pad vs reflect-pad artefact check (superseded by edge_outliers.py) |
 | e08_overfit.py | E08's slow start with a shared projection (§19.2.8) |
 | strong_sd_shift.py | Per-channel SD shift under each augmentation; rejected resampling (§19.7) |
+| quick_paired_buggy.py | Paired diffs keyed on directory names: silently mixed zero-pad runs in (lesson; see paired.py) |
 | pick_budget.py | Mechanical 10% step-budget rule; does not reproduce 2,500 (negative result) |
 
 A trick not saved as a file: to check what a Colab job will run without a VM, put a stub
