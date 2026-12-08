@@ -30,14 +30,15 @@ def load(root: Path):
                      "best": s["best"]["val_top1"] if s.get("best") else None,
                      "steps": s["steps_done"], "complete": s["complete"],
                      "mins": round(s["train_secs"] / 60, 1), "precision": s["precision"],
-                     "pad": a.get("pad_mode", "zero")})
+                     "pad": a.get("pad_mode", "zero"),
+                     "aug": a.get("aug", "weak") + (f"+mix{a['mixup']}" if a.get("mixup") else "")})
     return runs
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("root")
-    p.add_argument("--by", default="variant,frac,proto")
+    p.add_argument("--by", default="variant,frac,proto,aug,pad")
     a = p.parse_args()
     runs = load(Path(a.root))
     keys = a.by.split(",")

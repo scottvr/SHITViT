@@ -881,3 +881,66 @@ slept: Colab reclaims a session roughly 35-40 minutes after its client stops pol
 Held until three seeds are in: E06/E06s/E06t, E08 and the H7 attention mask, which only dissect
 an E03-over-E02 advantage that seed 0 does not show. The screen keeps no model weights, so H2/H8
 (corruption) cannot be read from it; they need the Stage 2 runs (or a run that saves weights).
+
+### 19.9 Stage 1 screen and controls: three seeds (2026-12-08)
+
+Weak recipe (reflect-padded crop + flip), T4, FP16, seeds 0-2, final validation top-1 (5,000
+held-out training images). Paired differences in points, same seed = same split, initialisation,
+batch order and augmentation (`python scripts/paired.py results/colab --aug weak`). Result sets:
+`results/colab/2026-12-07-screen-t4-s{0,1,2}`, `2026-12-08-screen-t4-s0rest`, `2026-12-08-controls-t4`.
+
+| Variant | 10%, 2,500 steps (primary) | 10%, 30 epochs (1,050 steps) | 100%, 30 epochs |
+|---|---:|---:|---:|
+| E00 baseline | 22.31 ± 0.48 | 20.69 ± 0.48 | 53.87 ± 0.90 |
+| E02 fused filters | 24.90 ± 0.16 | 23.37 ± 0.47 | 55.00 ± 0.40 |
+| E03 separate filter tokens | 23.93 ± 0.35 | 24.07 ± 0.13 | 52.10 ± 1.06 |
+| E04 separate random filters | 23.86 ± 0.30 | 23.21 ± 0.52 | 52.43 ± 0.96 |
+| E05 extra RGB token sets | 20.65 ± 1.10 | 19.34 ± 0.19 | 49.37 ± 0.67 |
+| E09 2x2 patches | 20.11 ± 0.41 | 19.18 ± 0.12 | 51.41 ± 1.12 |
+| E00o overlapping RGB windows | 21.81 ± 1.17 | 21.67 ± 0.87 | 49.95 ± 0.53 |
+| E02r fused random filters | 24.14 ± 0.69 | 24.06 ± 0.25 | 54.01 ± 0.66 |
+| E02t fused trainable filters | 22.53 ± 0.54 | 20.81 ± 0.72 | 52.81 ± 0.40 |
+
+(mean ± SD over 3 seeds.) Key paired differences, primary protocol (10%, 2,500 steps):
+
+| Contrast | Mean | Per seed |
+|---|---:|---|
+| E02 - E00 | +2.59 | +2.58 +2.06 +3.14 |
+| E03 - E02 | -0.97 | -1.16 -0.62 -1.14 |
+| E03 - E04 | +0.07 | |
+| E02r - E02 | -0.76 | -1.04 -1.12 -0.12 |
+| E02t - E00 | +0.22 | -0.12 -0.40 +1.18 |
+| E00o - E00 | -0.50 | -0.82 -1.90 +1.22 |
+
+At 100%: E02 - E00 +1.13 (all seeds positive); every other variant is at or below E00.
+At 10% with 30 epochs: E03 - E02 is +0.70 (all three seeds positive); E03 - E00 +3.38.
+
+**Reading, against §15 and the pre-registered table in §19.8:**
+
+- **H1 (filters help at low data): supported for fused tokens.** E02 beats E00 by 2.6 points at
+  10% (every seed), about the §15 threshold, and by 1.1 at 100%. The gain shrinks with data, as
+  an inductive bias should.
+- **H4 (separate tokens beat fused): not supported.** E03 is about 1 point behind E02 at the
+  primary budget (every seed) and 2.9 behind at 100%, at about 4x the compute. Separate tokens
+  are ahead only in the undertrained 1,050-step protocol (+0.7): they learn faster early and
+  then fall behind, as the seed-0 curves suggested. §15's row applies: "feature augmentation
+  helps; separate tokens have no demonstrated incremental advantage".
+- **H3 (analytical beats random): weak.** Separate tokens: no difference (E03 vs E04).
+  Fused: analytical ahead by 0.8 (10%) and 1.0 (100%), consistent in sign but small. Random fixed
+  7x7 filters give about 70% of the fused gain at 10%.
+- **Receptive field is not the explanation.** E00o (RGB tokens seeing the same 10x10 window)
+  matches E00 at 10% and loses 3.9 points at 100%: seeing more pixels through a bigger linear
+  projection does not reproduce the gain.
+- **A trainable bank loses the gain** (E02t about equal to E00). Caveat: the response
+  standardisation is fitted once at initialisation and goes stale as the kernels train, and
+  the bank learns at the backbone's learning rate, so E02t is a weak test of "learned stem".
+- **Token count hurts.** E05 and E09 are below E00 at every budget: more tokens without new
+  evidence make a small ViT worse here.
+
+**Strong-recipe pilot (E00, seed 0; `results/colab/2026-12-08-strongpilot-t4`):** at 10%
+data, 10,530 steps, E00 reaches **31.86%** against 22.17% with the weak recipe on the same
+schedule: +9.7 points from augmentation alone, about four times the filter gain. Training loss
+stays near 2.5 (no memorisation) and validation accuracy climbs until about step 8,000-9,000.
+At 100% data and 30 epochs it scores 49.28 against 53.87 (mixup and stochastic depth need a
+longer schedule). The decisive next question is whether E02's 2.6-point gain survives under a
+recipe that already supplies a large share of the missing inductive bias.

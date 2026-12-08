@@ -1,0 +1,335 @@
+=== job screen-s0rest start 14:18:29Z
+cifar train 3f04bb596c34a28a
+cifar test 9f0797cda23af323
+=== exit 0 after 30s: python -u -c from shitvit.data import load_cifar100 as L, content_digest as D; [print('cifar', s, D(*L('/content/data', 
+{"variant": "E03", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 10530, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 351/10530 pass 1.00 loss 4.218 val 3.780 top1 0.1400 top5 0.3738
+step 702/10530 pass 2.00 loss 3.685 val 3.274 top1 0.2004 top5 0.4996
+step 1053/10530 pass 3.00 loss 3.414 val 3.016 top1 0.2546 top5 0.5682
+step 1404/10530 pass 4.00 loss 3.239 val 2.789 top1 0.3002 top5 0.6192
+step 1755/10530 pass 5.00 loss 3.049 val 2.636 top1 0.3278 top5 0.6568
+step 2106/10530 pass 6.00 loss 2.947 val 2.516 top1 0.3564 top5 0.6836
+step 2457/10530 pass 7.00 loss 2.868 val 2.426 top1 0.3728 top5 0.6992
+step 2808/10530 pass 8.00 loss 2.758 val 2.345 top1 0.3904 top5 0.7184
+step 3159/10530 pass 9.00 loss 2.668 val 2.296 top1 0.4026 top5 0.7254
+step 3510/10530 pass 10.00 loss 2.559 val 2.210 top1 0.4226 top5 0.7472
+step 3861/10530 pass 11.00 loss 2.568 val 2.182 top1 0.4338 top5 0.7536
+step 4212/10530 pass 12.00 loss 2.508 val 2.145 top1 0.4422 top5 0.7594
+step 4563/10530 pass 13.00 loss 2.362 val 2.095 top1 0.4446 top5 0.7662
+step 4914/10530 pass 14.00 loss 2.361 val 2.042 top1 0.4640 top5 0.7732
+step 5265/10530 pass 15.00 loss 2.199 val 2.003 top1 0.4710 top5 0.7840
+step 5616/10530 pass 16.00 loss 2.165 val 2.020 top1 0.4714 top5 0.7838
+step 5967/10530 pass 17.00 loss 2.107 val 1.972 top1 0.4826 top5 0.7882
+step 6318/10530 pass 18.00 loss 2.064 val 1.960 top1 0.4912 top5 0.7894
+step 6669/10530 pass 19.00 loss 1.940 val 1.935 top1 0.4936 top5 0.7942
+step 7020/10530 pass 20.00 loss 1.894 val 1.912 top1 0.5020 top5 0.7970
+step 7371/10530 pass 21.00 loss 1.866 val 1.907 top1 0.5116 top5 0.7998
+step 7722/10530 pass 22.00 loss 1.813 val 1.910 top1 0.5114 top5 0.7972
+step 8073/10530 pass 23.00 loss 1.759 val 1.913 top1 0.5072 top5 0.7964
+step 8424/10530 pass 24.00 loss 1.701 val 1.903 top1 0.5148 top5 0.7978
+step 8775/10530 pass 25.00 loss 1.650 val 1.910 top1 0.5146 top5 0.7990
+step 9126/10530 pass 26.00 loss 1.611 val 1.909 top1 0.5170 top5 0.7998
+step 9477/10530 pass 27.00 loss 1.585 val 1.922 top1 0.5152 top5 0.7984
+step 9828/10530 pass 28.00 loss 1.567 val 1.913 top1 0.5202 top5 0.7974
+step 10179/10530 pass 29.00 loss 1.554 val 1.918 top1 0.5160 top5 0.7970
+step 10530/10530 pass 30.00 loss 1.605 val 1.919 top1 0.5152 top5 0.7968
+SUMMARY {"variant": "E03", "frac": "1.00", "steps_done": 10530, "imgs_per_sec": 1042.4, "secs_per_100pct_epoch": 43.17, "peak_mem_mb": 1716.7}
+=== exit 0 after 1365s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E03 --frac 1.0 --epochs 30 --out r
+{"variant": "E04", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 10530, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 351/10530 pass 1.00 loss 4.229 val 3.819 top1 0.1318 top5 0.3598
+step 702/10530 pass 2.00 loss 3.726 val 3.324 top1 0.1976 top5 0.4878
+step 1053/10530 pass 3.00 loss 3.418 val 3.064 top1 0.2482 top5 0.5486
+step 1404/10530 pass 4.00 loss 3.248 val 2.777 top1 0.3036 top5 0.6336
+step 1755/10530 pass 5.00 loss 3.063 val 2.673 top1 0.3188 top5 0.6462
+step 2106/10530 pass 6.00 loss 2.977 val 2.545 top1 0.3558 top5 0.6760
+step 2457/10530 pass 7.00 loss 2.849 val 2.419 top1 0.3824 top5 0.7036
+step 2808/10530 pass 8.00 loss 2.762 val 2.360 top1 0.3866 top5 0.7184
+step 3159/10530 pass 9.00 loss 2.705 val 2.284 top1 0.4050 top5 0.7318
+step 3510/10530 pass 10.00 loss 2.567 val 2.234 top1 0.4238 top5 0.7450
+step 3861/10530 pass 11.00 loss 2.560 val 2.189 top1 0.4332 top5 0.7458
+step 4212/10530 pass 12.00 loss 2.531 val 2.145 top1 0.4420 top5 0.7550
+step 4563/10530 pass 13.00 loss 2.372 val 2.097 top1 0.4490 top5 0.7676
+step 4914/10530 pass 14.00 loss 2.371 val 2.048 top1 0.4658 top5 0.7774
+step 5265/10530 pass 15.00 loss 2.219 val 2.004 top1 0.4756 top5 0.7808
+step 5616/10530 pass 16.00 loss 2.177 val 2.007 top1 0.4824 top5 0.7778
+step 5967/10530 pass 17.00 loss 2.126 val 1.991 top1 0.4828 top5 0.7816
+step 6318/10530 pass 18.00 loss 2.077 val 1.961 top1 0.4920 top5 0.7882
+step 6669/10530 pass 19.00 loss 1.946 val 1.951 top1 0.4930 top5 0.7920
+step 7020/10530 pass 20.00 loss 1.904 val 1.910 top1 0.5046 top5 0.7928
+step 7371/10530 pass 21.00 loss 1.898 val 1.919 top1 0.5078 top5 0.7932
+step 7722/10530 pass 22.00 loss 1.817 val 1.931 top1 0.5040 top5 0.7944
+step 8073/10530 pass 23.00 loss 1.758 val 1.909 top1 0.5152 top5 0.7976
+step 8424/10530 pass 24.00 loss 1.716 val 1.904 top1 0.5078 top5 0.7972
+step 8775/10530 pass 25.00 loss 1.663 val 1.916 top1 0.5120 top5 0.7968
+step 9126/10530 pass 26.00 loss 1.660 val 1.918 top1 0.5108 top5 0.7968
+step 9477/10530 pass 27.00 loss 1.596 val 1.923 top1 0.5102 top5 0.7936
+step 9828/10530 pass 28.00 loss 1.584 val 1.915 top1 0.5166 top5 0.7954
+step 10179/10530 pass 29.00 loss 1.580 val 1.921 top1 0.5134 top5 0.7954
+step 10530/10530 pass 30.00 loss 1.609 val 1.920 top1 0.5132 top5 0.7946
+SUMMARY {"variant": "E04", "frac": "1.00", "steps_done": 10530, "imgs_per_sec": 1037.3, "secs_per_100pct_epoch": 43.38, "peak_mem_mb": 1716.7}
+=== exit 0 after 1366s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E04 --frac 1.0 --epochs 30 --out r
+{"variant": "E05", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 10530, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 351/10530 pass 1.00 loss 4.263 val 3.921 top1 0.1108 top5 0.3006
+step 702/10530 pass 2.00 loss 3.832 val 3.500 top1 0.1652 top5 0.4348
+step 1053/10530 pass 3.00 loss 3.532 val 3.172 top1 0.2182 top5 0.5222
+step 1404/10530 pass 4.00 loss 3.387 val 2.976 top1 0.2600 top5 0.5844
+step 1755/10530 pass 5.00 loss 3.207 val 2.830 top1 0.2920 top5 0.6148
+step 2106/10530 pass 6.00 loss 3.117 val 2.732 top1 0.3160 top5 0.6390
+step 2457/10530 pass 7.00 loss 3.039 val 2.627 top1 0.3398 top5 0.6622
+step 2808/10530 pass 8.00 loss 2.946 val 2.565 top1 0.3448 top5 0.6730
+step 3159/10530 pass 9.00 loss 2.856 val 2.467 top1 0.3678 top5 0.6842
+step 3510/10530 pass 10.00 loss 2.683 val 2.420 top1 0.3694 top5 0.7046
+step 3861/10530 pass 11.00 loss 2.731 val 2.358 top1 0.3904 top5 0.7188
+step 4212/10530 pass 12.00 loss 2.665 val 2.310 top1 0.4070 top5 0.7246
+step 4563/10530 pass 13.00 loss 2.535 val 2.240 top1 0.4240 top5 0.7352
+step 4914/10530 pass 14.00 loss 2.544 val 2.188 top1 0.4370 top5 0.7484
+step 5265/10530 pass 15.00 loss 2.427 val 2.149 top1 0.4386 top5 0.7560
+step 5616/10530 pass 16.00 loss 2.326 val 2.131 top1 0.4498 top5 0.7550
+step 5967/10530 pass 17.00 loss 2.275 val 2.103 top1 0.4556 top5 0.7608
+step 6318/10530 pass 18.00 loss 2.239 val 2.079 top1 0.4662 top5 0.7650
+step 6669/10530 pass 19.00 loss 2.136 val 2.059 top1 0.4666 top5 0.7690
+step 7020/10530 pass 20.00 loss 2.058 val 2.039 top1 0.4730 top5 0.7684
+step 7371/10530 pass 21.00 loss 2.078 val 2.038 top1 0.4884 top5 0.7724
+step 7722/10530 pass 22.00 loss 1.984 val 2.008 top1 0.4872 top5 0.7786
+step 8073/10530 pass 23.00 loss 1.937 val 2.011 top1 0.4888 top5 0.7756
+step 8424/10530 pass 24.00 loss 1.891 val 2.014 top1 0.4894 top5 0.7752
+step 8775/10530 pass 25.00 loss 1.781 val 1.996 top1 0.4934 top5 0.7792
+step 9126/10530 pass 26.00 loss 1.830 val 2.001 top1 0.4908 top5 0.7768
+step 9477/10530 pass 27.00 loss 1.758 val 2.006 top1 0.4922 top5 0.7772
+step 9828/10530 pass 28.00 loss 1.750 val 2.003 top1 0.4970 top5 0.7754
+step 10179/10530 pass 29.00 loss 1.755 val 2.005 top1 0.4956 top5 0.7758
+step 10530/10530 pass 30.00 loss 1.780 val 2.005 top1 0.4968 top5 0.7758
+SUMMARY {"variant": "E05", "frac": "1.00", "steps_done": 10530, "imgs_per_sec": 1052.8, "secs_per_100pct_epoch": 42.74, "peak_mem_mb": 1715.4}
+=== exit 0 after 1336s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E05 --frac 1.0 --epochs 30 --out r
+{"variant": "E09", "precision": "fp16", "device": "Tesla T4", "n_train": 45000, "steps_total": 10530, "tokens": 256, "params_total": 2740708, "params_tokenizer": 51648}
+step 351/10530 pass 1.00 loss 4.244 val 3.888 top1 0.1114 top5 0.3234
+step 702/10530 pass 2.00 loss 3.806 val 3.467 top1 0.1810 top5 0.4468
+step 1053/10530 pass 3.00 loss 3.514 val 3.126 top1 0.2348 top5 0.5372
+step 1404/10530 pass 4.00 loss 3.294 val 2.857 top1 0.2854 top5 0.6070
+step 1755/10530 pass 5.00 loss 3.084 val 2.708 top1 0.3198 top5 0.6358
+step 2106/10530 pass 6.00 loss 2.973 val 2.580 top1 0.3490 top5 0.6700
+step 2457/10530 pass 7.00 loss 2.870 val 2.475 top1 0.3646 top5 0.6948
+step 2808/10530 pass 8.00 loss 2.744 val 2.372 top1 0.3866 top5 0.7138
+step 3159/10530 pass 9.00 loss 2.677 val 2.284 top1 0.4120 top5 0.7286
+step 3510/10530 pass 10.00 loss 2.512 val 2.226 top1 0.4204 top5 0.7370
+step 3861/10530 pass 11.00 loss 2.508 val 2.141 top1 0.4392 top5 0.7556
+step 4212/10530 pass 12.00 loss 2.433 val 2.114 top1 0.4478 top5 0.7618
+step 4563/10530 pass 13.00 loss 2.285 val 2.090 top1 0.4592 top5 0.7624
+step 4914/10530 pass 14.00 loss 2.278 val 2.015 top1 0.4730 top5 0.7804
+step 5265/10530 pass 15.00 loss 2.132 val 1.984 top1 0.4876 top5 0.7802
+step 5616/10530 pass 16.00 loss 2.050 val 2.012 top1 0.4786 top5 0.7776
+step 5967/10530 pass 17.00 loss 1.960 val 1.941 top1 0.4934 top5 0.7888
+step 6318/10530 pass 18.00 loss 1.952 val 1.915 top1 0.4964 top5 0.7932
+step 6669/10530 pass 19.00 loss 1.838 val 1.914 top1 0.5056 top5 0.7958
+step 7020/10530 pass 20.00 loss 1.739 val 1.898 top1 0.5128 top5 0.7984
+step 7371/10530 pass 21.00 loss 1.726 val 1.909 top1 0.5112 top5 0.7942
+step 7722/10530 pass 22.00 loss 1.643 val 1.906 top1 0.5116 top5 0.7978
+step 8073/10530 pass 23.00 loss 1.576 val 1.915 top1 0.5168 top5 0.7942
+step 8424/10530 pass 24.00 loss 1.539 val 1.922 top1 0.5144 top5 0.7944
+step 8775/10530 pass 25.00 loss 1.470 val 1.916 top1 0.5144 top5 0.7958
+step 9126/10530 pass 26.00 loss 1.462 val 1.920 top1 0.5150 top5 0.7952
+step 9477/10530 pass 27.00 loss 1.391 val 1.926 top1 0.5146 top5 0.7922
+step 9828/10530 pass 28.00 loss 1.408 val 1.921 top1 0.5172 top5 0.7922
+step 10179/10530 pass 29.00 loss 1.399 val 1.927 top1 0.5158 top5 0.7922
+step 10530/10530 pass 30.00 loss 1.415 val 1.926 top1 0.5170 top5 0.7940
+SUMMARY {"variant": "E09", "frac": "1.00", "steps_done": 10530, "imgs_per_sec": 1053.9, "secs_per_100pct_epoch": 42.7, "peak_mem_mb": 1715.3}
+=== exit 0 after 1335s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E09 --frac 1.0 --epochs 30 --out r
+{"variant": "E00", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 1050, "tokens": 64, "params_total": 2710756, "params_tokenizer": 21696}
+step 35/1050 pass 1.00 loss 4.488 val 4.405 top1 0.0478 top5 0.1696
+step 70/1050 pass 2.00 loss 4.424 val 4.234 top1 0.0636 top5 0.2140
+step 105/1050 pass 3.00 loss 4.197 val 4.137 top1 0.0734 top5 0.2440
+step 140/1050 pass 4.00 loss 4.112 val 4.011 top1 0.0946 top5 0.2858
+step 175/1050 pass 5.00 loss 4.012 val 3.959 top1 0.0982 top5 0.2942
+step 210/1050 pass 6.00 loss 3.932 val 3.874 top1 0.1112 top5 0.3126
+step 245/1050 pass 7.00 loss 3.946 val 3.801 top1 0.1222 top5 0.3448
+step 280/1050 pass 8.00 loss 3.852 val 3.750 top1 0.1382 top5 0.3630
+step 315/1050 pass 9.00 loss 3.793 val 3.700 top1 0.1388 top5 0.3822
+step 350/1050 pass 10.00 loss 3.715 val 3.665 top1 0.1422 top5 0.3808
+step 385/1050 pass 11.00 loss 3.643 val 3.630 top1 0.1498 top5 0.3978
+step 420/1050 pass 12.00 loss 3.525 val 3.638 top1 0.1492 top5 0.3974
+step 455/1050 pass 13.00 loss 3.417 val 3.568 top1 0.1598 top5 0.4108
+step 490/1050 pass 14.00 loss 3.481 val 3.553 top1 0.1594 top5 0.4150
+step 525/1050 pass 15.00 loss 3.412 val 3.531 top1 0.1634 top5 0.4218
+step 560/1050 pass 16.00 loss 3.410 val 3.505 top1 0.1754 top5 0.4352
+step 595/1050 pass 17.00 loss 3.322 val 3.471 top1 0.1774 top5 0.4370
+step 630/1050 pass 18.00 loss 3.297 val 3.442 top1 0.1816 top5 0.4504
+step 665/1050 pass 19.00 loss 3.154 val 3.431 top1 0.1860 top5 0.4510
+step 700/1050 pass 20.00 loss 3.171 val 3.405 top1 0.1882 top5 0.4608
+step 735/1050 pass 21.00 loss 3.033 val 3.404 top1 0.1904 top5 0.4634
+step 770/1050 pass 22.00 loss 3.123 val 3.396 top1 0.1920 top5 0.4590
+step 805/1050 pass 23.00 loss 2.983 val 3.378 top1 0.1934 top5 0.4666
+step 840/1050 pass 24.00 loss 3.119 val 3.386 top1 0.1894 top5 0.4672
+step 875/1050 pass 25.00 loss 2.950 val 3.368 top1 0.1984 top5 0.4746
+step 910/1050 pass 26.00 loss 2.930 val 3.364 top1 0.1986 top5 0.4754
+step 945/1050 pass 27.00 loss 2.938 val 3.360 top1 0.2022 top5 0.4734
+step 980/1050 pass 28.00 loss 2.903 val 3.361 top1 0.2002 top5 0.4728
+step 1015/1050 pass 29.00 loss 2.896 val 3.360 top1 0.2016 top5 0.4736
+step 1050/1050 pass 30.00 loss 2.707 val 3.360 top1 0.2014 top5 0.4742
+SUMMARY {"variant": "E00", "frac": "0.10", "steps_done": 1050, "imgs_per_sec": 4205.4, "secs_per_100pct_epoch": 10.7, "peak_mem_mb": 474.5}
+=== exit 0 after 60s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E00 --frac 0.1 --epochs 30 --out r
+{"variant": "E02", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 1050, "tokens": 64, "params_total": 2738404, "params_tokenizer": 49344}
+step 35/1050 pass 1.00 loss 4.501 val 4.428 top1 0.0400 top5 0.1518
+step 70/1050 pass 2.00 loss 4.397 val 4.243 top1 0.0606 top5 0.2170
+step 105/1050 pass 3.00 loss 4.203 val 4.113 top1 0.0774 top5 0.2550
+step 140/1050 pass 4.00 loss 4.108 val 3.987 top1 0.0932 top5 0.2958
+step 175/1050 pass 5.00 loss 3.927 val 3.895 top1 0.1010 top5 0.3200
+step 210/1050 pass 6.00 loss 3.874 val 3.770 top1 0.1284 top5 0.3722
+step 245/1050 pass 7.00 loss 3.869 val 3.693 top1 0.1452 top5 0.3938
+step 280/1050 pass 8.00 loss 3.763 val 3.653 top1 0.1538 top5 0.4006
+step 315/1050 pass 9.00 loss 3.669 val 3.582 top1 0.1600 top5 0.4210
+step 350/1050 pass 10.00 loss 3.561 val 3.522 top1 0.1708 top5 0.4404
+step 385/1050 pass 11.00 loss 3.529 val 3.499 top1 0.1772 top5 0.4458
+step 420/1050 pass 12.00 loss 3.375 val 3.461 top1 0.1878 top5 0.4466
+step 455/1050 pass 13.00 loss 3.387 val 3.446 top1 0.1772 top5 0.4544
+step 490/1050 pass 14.00 loss 3.374 val 3.373 top1 0.1990 top5 0.4788
+step 525/1050 pass 15.00 loss 3.321 val 3.355 top1 0.2004 top5 0.4758
+step 560/1050 pass 16.00 loss 3.296 val 3.318 top1 0.2102 top5 0.4914
+step 595/1050 pass 17.00 loss 3.146 val 3.292 top1 0.2200 top5 0.4892
+step 630/1050 pass 18.00 loss 3.174 val 3.269 top1 0.2166 top5 0.4998
+step 665/1050 pass 19.00 loss 3.076 val 3.254 top1 0.2174 top5 0.5002
+step 700/1050 pass 20.00 loss 3.129 val 3.234 top1 0.2206 top5 0.5096
+step 735/1050 pass 21.00 loss 2.930 val 3.214 top1 0.2260 top5 0.5170
+step 770/1050 pass 22.00 loss 3.041 val 3.203 top1 0.2250 top5 0.5178
+step 805/1050 pass 23.00 loss 2.931 val 3.181 top1 0.2334 top5 0.5272
+step 840/1050 pass 24.00 loss 3.013 val 3.187 top1 0.2326 top5 0.5246
+step 875/1050 pass 25.00 loss 2.868 val 3.169 top1 0.2368 top5 0.5290
+step 910/1050 pass 26.00 loss 2.833 val 3.167 top1 0.2338 top5 0.5212
+step 945/1050 pass 27.00 loss 2.863 val 3.166 top1 0.2378 top5 0.5248
+step 980/1050 pass 28.00 loss 2.813 val 3.164 top1 0.2372 top5 0.5282
+step 1015/1050 pass 29.00 loss 2.730 val 3.163 top1 0.2358 top5 0.5274
+step 1050/1050 pass 30.00 loss 2.653 val 3.163 top1 0.2358 top5 0.5268
+SUMMARY {"variant": "E02", "frac": "0.10", "steps_done": 1050, "imgs_per_sec": 4128.1, "secs_per_100pct_epoch": 10.9, "peak_mem_mb": 473.4}
+=== exit 0 after 60s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E02 --frac 0.1 --epochs 30 --out r
+{"variant": "E03", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 1050, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 35/1050 pass 1.00 loss 4.496 val 4.423 top1 0.0386 top5 0.1490
+step 70/1050 pass 2.00 loss 4.387 val 4.211 top1 0.0676 top5 0.2220
+step 105/1050 pass 3.00 loss 4.220 val 4.086 top1 0.0846 top5 0.2512
+step 140/1050 pass 4.00 loss 4.099 val 3.974 top1 0.0976 top5 0.2948
+step 175/1050 pass 5.00 loss 3.941 val 3.896 top1 0.1000 top5 0.3216
+step 210/1050 pass 6.00 loss 3.914 val 3.779 top1 0.1290 top5 0.3616
+step 245/1050 pass 7.00 loss 3.847 val 3.690 top1 0.1410 top5 0.3840
+step 280/1050 pass 8.00 loss 3.738 val 3.634 top1 0.1546 top5 0.4144
+step 315/1050 pass 9.00 loss 3.708 val 3.573 top1 0.1690 top5 0.4276
+step 350/1050 pass 10.00 loss 3.509 val 3.496 top1 0.1846 top5 0.4428
+step 385/1050 pass 11.00 loss 3.565 val 3.495 top1 0.1788 top5 0.4468
+step 420/1050 pass 12.00 loss 3.399 val 3.428 top1 0.1868 top5 0.4540
+step 455/1050 pass 13.00 loss 3.362 val 3.406 top1 0.1914 top5 0.4672
+step 490/1050 pass 14.00 loss 3.372 val 3.343 top1 0.2086 top5 0.4796
+step 525/1050 pass 15.00 loss 3.281 val 3.332 top1 0.2034 top5 0.4826
+step 560/1050 pass 16.00 loss 3.271 val 3.294 top1 0.2124 top5 0.4970
+step 595/1050 pass 17.00 loss 3.174 val 3.270 top1 0.2186 top5 0.5020
+step 630/1050 pass 18.00 loss 3.152 val 3.249 top1 0.2214 top5 0.5082
+step 665/1050 pass 19.00 loss 3.080 val 3.233 top1 0.2210 top5 0.5058
+step 700/1050 pass 20.00 loss 3.082 val 3.227 top1 0.2252 top5 0.5140
+step 735/1050 pass 21.00 loss 2.878 val 3.191 top1 0.2376 top5 0.5186
+step 770/1050 pass 22.00 loss 2.996 val 3.195 top1 0.2362 top5 0.5198
+step 805/1050 pass 23.00 loss 2.906 val 3.176 top1 0.2402 top5 0.5254
+step 840/1050 pass 24.00 loss 2.991 val 3.181 top1 0.2386 top5 0.5270
+step 875/1050 pass 25.00 loss 2.786 val 3.167 top1 0.2352 top5 0.5242
+step 910/1050 pass 26.00 loss 2.856 val 3.164 top1 0.2442 top5 0.5264
+step 945/1050 pass 27.00 loss 2.848 val 3.164 top1 0.2418 top5 0.5288
+step 980/1050 pass 28.00 loss 2.805 val 3.160 top1 0.2436 top5 0.5312
+step 1015/1050 pass 29.00 loss 2.734 val 3.160 top1 0.2424 top5 0.5294
+step 1050/1050 pass 30.00 loss 2.683 val 3.160 top1 0.2422 top5 0.5298
+SUMMARY {"variant": "E03", "frac": "0.10", "steps_done": 1050, "imgs_per_sec": 1039.4, "secs_per_100pct_epoch": 43.29, "peak_mem_mb": 1598.6}
+=== exit 0 after 195s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E03 --frac 0.1 --epochs 30 --out r
+{"variant": "E04", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 1050, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 35/1050 pass 1.00 loss 4.507 val 4.423 top1 0.0374 top5 0.1478
+step 70/1050 pass 2.00 loss 4.403 val 4.227 top1 0.0614 top5 0.2108
+step 105/1050 pass 3.00 loss 4.209 val 4.086 top1 0.0808 top5 0.2530
+step 140/1050 pass 4.00 loss 4.113 val 3.998 top1 0.0884 top5 0.2758
+step 175/1050 pass 5.00 loss 4.001 val 3.953 top1 0.0894 top5 0.2962
+step 210/1050 pass 6.00 loss 3.949 val 3.845 top1 0.1152 top5 0.3388
+step 245/1050 pass 7.00 loss 3.957 val 3.775 top1 0.1180 top5 0.3588
+step 280/1050 pass 8.00 loss 3.794 val 3.704 top1 0.1404 top5 0.3790
+step 315/1050 pass 9.00 loss 3.726 val 3.637 top1 0.1528 top5 0.4028
+step 350/1050 pass 10.00 loss 3.611 val 3.582 top1 0.1620 top5 0.4208
+step 385/1050 pass 11.00 loss 3.596 val 3.542 top1 0.1674 top5 0.4304
+step 420/1050 pass 12.00 loss 3.423 val 3.505 top1 0.1730 top5 0.4354
+step 455/1050 pass 13.00 loss 3.384 val 3.446 top1 0.1828 top5 0.4546
+step 490/1050 pass 14.00 loss 3.420 val 3.406 top1 0.1842 top5 0.4538
+step 525/1050 pass 15.00 loss 3.371 val 3.400 top1 0.1924 top5 0.4628
+step 560/1050 pass 16.00 loss 3.331 val 3.350 top1 0.2010 top5 0.4738
+step 595/1050 pass 17.00 loss 3.207 val 3.332 top1 0.2048 top5 0.4808
+step 630/1050 pass 18.00 loss 3.210 val 3.293 top1 0.2208 top5 0.4956
+step 665/1050 pass 19.00 loss 3.121 val 3.288 top1 0.2174 top5 0.4982
+step 700/1050 pass 20.00 loss 3.107 val 3.274 top1 0.2110 top5 0.4998
+step 735/1050 pass 21.00 loss 2.944 val 3.247 top1 0.2172 top5 0.5114
+step 770/1050 pass 22.00 loss 3.047 val 3.252 top1 0.2208 top5 0.5058
+step 805/1050 pass 23.00 loss 2.962 val 3.224 top1 0.2262 top5 0.5112
+step 840/1050 pass 24.00 loss 3.028 val 3.232 top1 0.2268 top5 0.5090
+step 875/1050 pass 25.00 loss 2.864 val 3.215 top1 0.2270 top5 0.5118
+step 910/1050 pass 26.00 loss 2.883 val 3.213 top1 0.2316 top5 0.5178
+step 945/1050 pass 27.00 loss 2.887 val 3.207 top1 0.2318 top5 0.5192
+step 980/1050 pass 28.00 loss 2.827 val 3.206 top1 0.2340 top5 0.5190
+step 1015/1050 pass 29.00 loss 2.741 val 3.205 top1 0.2336 top5 0.5196
+step 1050/1050 pass 30.00 loss 2.701 val 3.205 top1 0.2328 top5 0.5200
+SUMMARY {"variant": "E04", "frac": "0.10", "steps_done": 1050, "imgs_per_sec": 1040.1, "secs_per_100pct_epoch": 43.27, "peak_mem_mb": 1598.6}
+=== exit 0 after 195s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E04 --frac 0.1 --epochs 30 --out r
+{"variant": "E05", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 1050, "tokens": 256, "params_total": 2739748, "params_tokenizer": 50688}
+step 35/1050 pass 1.00 loss 4.496 val 4.413 top1 0.0428 top5 0.1536
+step 70/1050 pass 2.00 loss 4.442 val 4.263 top1 0.0530 top5 0.2034
+step 105/1050 pass 3.00 loss 4.223 val 4.159 top1 0.0686 top5 0.2334
+step 140/1050 pass 4.00 loss 4.132 val 4.043 top1 0.0846 top5 0.2734
+step 175/1050 pass 5.00 loss 4.028 val 4.013 top1 0.0840 top5 0.2724
+step 210/1050 pass 6.00 loss 4.006 val 3.920 top1 0.0982 top5 0.2950
+step 245/1050 pass 7.00 loss 4.004 val 3.874 top1 0.1032 top5 0.3124
+step 280/1050 pass 8.00 loss 3.932 val 3.806 top1 0.1176 top5 0.3436
+step 315/1050 pass 9.00 loss 3.851 val 3.752 top1 0.1326 top5 0.3592
+step 350/1050 pass 10.00 loss 3.760 val 3.714 top1 0.1332 top5 0.3696
+step 385/1050 pass 11.00 loss 3.704 val 3.668 top1 0.1422 top5 0.3822
+step 420/1050 pass 12.00 loss 3.571 val 3.638 top1 0.1428 top5 0.3948
+step 455/1050 pass 13.00 loss 3.453 val 3.605 top1 0.1556 top5 0.4034
+step 490/1050 pass 14.00 loss 3.552 val 3.572 top1 0.1558 top5 0.4200
+step 525/1050 pass 15.00 loss 3.492 val 3.568 top1 0.1562 top5 0.4140
+step 560/1050 pass 16.00 loss 3.454 val 3.523 top1 0.1630 top5 0.4316
+step 595/1050 pass 17.00 loss 3.377 val 3.492 top1 0.1708 top5 0.4374
+step 630/1050 pass 18.00 loss 3.330 val 3.459 top1 0.1758 top5 0.4460
+step 665/1050 pass 19.00 loss 3.217 val 3.448 top1 0.1816 top5 0.4452
+step 700/1050 pass 20.00 loss 3.235 val 3.424 top1 0.1836 top5 0.4550
+step 735/1050 pass 21.00 loss 3.118 val 3.421 top1 0.1848 top5 0.4594
+step 770/1050 pass 22.00 loss 3.210 val 3.412 top1 0.1858 top5 0.4596
+step 805/1050 pass 23.00 loss 3.055 val 3.401 top1 0.1852 top5 0.4630
+step 840/1050 pass 24.00 loss 3.192 val 3.401 top1 0.1864 top5 0.4658
+step 875/1050 pass 25.00 loss 3.036 val 3.391 top1 0.1922 top5 0.4714
+step 910/1050 pass 26.00 loss 2.990 val 3.388 top1 0.1918 top5 0.4692
+step 945/1050 pass 27.00 loss 3.021 val 3.384 top1 0.1928 top5 0.4718
+step 980/1050 pass 28.00 loss 2.962 val 3.384 top1 0.1938 top5 0.4740
+step 1015/1050 pass 29.00 loss 2.951 val 3.383 top1 0.1946 top5 0.4724
+step 1050/1050 pass 30.00 loss 2.816 val 3.383 top1 0.1946 top5 0.4734
+SUMMARY {"variant": "E05", "frac": "0.10", "steps_done": 1050, "imgs_per_sec": 1056.1, "secs_per_100pct_epoch": 42.61, "peak_mem_mb": 1596.9}
+=== exit 0 after 195s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E05 --frac 0.1 --epochs 30 --out r
+{"variant": "E09", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 1050, "tokens": 256, "params_total": 2740708, "params_tokenizer": 51648}
+step 35/1050 pass 1.00 loss 4.495 val 4.410 top1 0.0426 top5 0.1584
+step 70/1050 pass 2.00 loss 4.428 val 4.251 top1 0.0596 top5 0.2100
+step 105/1050 pass 3.00 loss 4.219 val 4.150 top1 0.0664 top5 0.2388
+step 140/1050 pass 4.00 loss 4.110 val 4.039 top1 0.0832 top5 0.2694
+step 175/1050 pass 5.00 loss 4.004 val 3.977 top1 0.0872 top5 0.2878
+step 210/1050 pass 6.00 loss 3.921 val 3.883 top1 0.1066 top5 0.3210
+step 245/1050 pass 7.00 loss 3.938 val 3.830 top1 0.1120 top5 0.3372
+step 280/1050 pass 8.00 loss 3.857 val 3.745 top1 0.1304 top5 0.3666
+step 315/1050 pass 9.00 loss 3.784 val 3.705 top1 0.1434 top5 0.3778
+step 350/1050 pass 10.00 loss 3.676 val 3.662 top1 0.1422 top5 0.3822
+step 385/1050 pass 11.00 loss 3.666 val 3.631 top1 0.1428 top5 0.3964
+step 420/1050 pass 12.00 loss 3.561 val 3.657 top1 0.1418 top5 0.3840
+step 455/1050 pass 13.00 loss 3.431 val 3.568 top1 0.1616 top5 0.4130
+step 490/1050 pass 14.00 loss 3.471 val 3.545 top1 0.1640 top5 0.4198
+step 525/1050 pass 15.00 loss 3.415 val 3.538 top1 0.1594 top5 0.4224
+step 560/1050 pass 16.00 loss 3.330 val 3.507 top1 0.1714 top5 0.4314
+step 595/1050 pass 17.00 loss 3.258 val 3.496 top1 0.1716 top5 0.4334
+step 630/1050 pass 18.00 loss 3.235 val 3.469 top1 0.1774 top5 0.4452
+step 665/1050 pass 19.00 loss 3.064 val 3.446 top1 0.1830 top5 0.4496
+step 700/1050 pass 20.00 loss 3.186 val 3.436 top1 0.1842 top5 0.4498
+step 735/1050 pass 21.00 loss 3.002 val 3.438 top1 0.1830 top5 0.4548
+step 770/1050 pass 22.00 loss 3.005 val 3.432 top1 0.1858 top5 0.4520
+step 805/1050 pass 23.00 loss 2.993 val 3.414 top1 0.1836 top5 0.4608
+step 840/1050 pass 24.00 loss 2.997 val 3.420 top1 0.1864 top5 0.4616
+step 875/1050 pass 25.00 loss 2.846 val 3.407 top1 0.1878 top5 0.4680
+step 910/1050 pass 26.00 loss 2.839 val 3.410 top1 0.1922 top5 0.4638
+step 945/1050 pass 27.00 loss 2.906 val 3.404 top1 0.1896 top5 0.4674
+step 980/1050 pass 28.00 loss 2.832 val 3.406 top1 0.1910 top5 0.4646
+step 1015/1050 pass 29.00 loss 2.774 val 3.405 top1 0.1908 top5 0.4668
+step 1050/1050 pass 30.00 loss 2.660 val 3.405 top1 0.1904 top5 0.4672
+SUMMARY {"variant": "E09", "frac": "0.10", "steps_done": 1050, "imgs_per_sec": 1061.4, "secs_per_100pct_epoch": 42.4, "peak_mem_mb": 1596.9}
+=== exit 0 after 180s: python -u -m shitvit.train --data /content/data --pad-mode reflect --seed 0 --variant E09 --frac 0.1 --epochs 30 --out r
+EXIT=0
