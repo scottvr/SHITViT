@@ -12,14 +12,14 @@ see `tools/colab/COLAB.md`). Start a job with:
 | launch_bench.py | results/colab/2026-12-07-bench-t4 (failed: data download), results/colab/2026-12-07-bench-t4-r2 |
 | launch_seedvar.py | results/colab/2026-12-07-seedvar-t4 |
 | launch_screen_s{0,1,2}.py | results/colab/2026-12-07-screen-t4-s{0,1,2} |
-| launch_screen_s0rest.py | results/colab/<date>-screen-t4-s0rest (finishes seed 0) |
-| launch_controls.py | results/colab/<date>-controls-t4 (E00o, E02r, E02t) |
-| launch_strong.py | results/colab/<date>-strong-t4 (E00 seed 0 = the pilot) |
-| launch_strongpilot.py | results/colab/<date>-strongpilot-t4 |
+| launch_screen_s0rest.py | results/colab/2026-12-08-screen-t4-s0rest (finishes seed 0) |
+| launch_controls.py | results/colab/2026-12-08-controls-t4 (E00o, E02r, E02t) |
+| launch_strong.py | results/colab/2026-12-08-strong-t4 (E00 seed 0 = the pilot) |
+| launch_strongpilot.py | results/colab/2026-12-08-strongpilot-t4 |
+| launch_strong_more.py | results/colab/2026-12-08-strong-more-t4 (E00/E02 seeds 3-5, saves model.pt) |
 
 `launch_screen_s<N>.py` are symlinks to `launch_screen.py`, which reads the seed from its own
 file name (scp copies the target's content under the link's name).
 
 These files were added in a later commit than the runs (they were in the untracked tools
 directory at first). Each result set's environment file records the code commit it ran.
-| `launch_strong_more.py` | `results/colab/2026-12-08-strong-more-t4` | Strong arm extra seeds 3-5, E00/E02, with saved weights (§19.11) |
