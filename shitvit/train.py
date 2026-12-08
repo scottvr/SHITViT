@@ -30,7 +30,7 @@ import torch
 from torch.nn import functional as F
 
 from . import __version__
-from .data import augment, fake_cifar, load_cifar100, make_splits, manifest_digest
+from .data import augment, augment_strong, fake_cifar, load_cifar100, make_splits, manifest_digest
 from .model import count_params, flops_per_image
 from .variants import VARIANTS, build
 
@@ -52,6 +52,9 @@ def parse(argv=None):
     p.add_argument("--label-smoothing", type=float, default=0.1)
     p.add_argument("--drop-path", type=float, default=0.0)
     p.add_argument("--clip", type=float, default=1.0)
+    p.add_argument("--aug", default="weak", choices=["weak", "strong"],
+                   help="weak: padded crop + flip; strong: data.augment_strong (edge-free)")
+    p.add_argument("--mixup", type=float, default=0.0, help="mixup Beta(a, a); 0 disables")
     p.add_argument("--pad-mode", default="reflect", choices=["reflect", "zero"],
                    help="crop padding; zero creates artificial edges in filter channels (§19.4)")
     p.add_argument("--dim", type=int, default=192)
@@ -242,14 +245,26 @@ def main(argv=None):
             perm, pos = torch.randperm(n_tr, generator=order_gen).to(dev), 0
         bi = perm[pos * a.batch:(pos + 1) * a.batch]
         pos += 1
-        xb = augment(x_tr[bi].float().div_(255), gen, pad_mode=a.pad_mode)
+        if a.aug == "strong":
+            xb = augment_strong(x_tr[bi].float().div_(255), gen)
+        else:
+            xb = augment(x_tr[bi].float().div_(255), gen, pad_mode=a.pad_mode)
         yb = y_tr[bi]
+        lam = None
+        if a.mixup > 0:   # lambda from (seed, step) alone, so resuming needs no extra state
+            import numpy as np
+            lam = float(np.random.default_rng([a.seed, step]).beta(a.mixup, a.mixup))
+            mp = torch.randperm(len(bi), generator=gen, device=dev)
+            xb = lam * xb + (1 - lam) * xb[mp]
         if step == timing_skip or (t_mark is None and step > timing_skip):
             if dev.type == "cuda":
                 torch.cuda.synchronize()
             t_mark = time.time()
         with autocast():
-            loss = F.cross_entropy(model(xb).float(), yb, label_smoothing=a.label_smoothing)
+            logits = model(xb).float()
+            loss = F.cross_entropy(logits, yb, label_smoothing=a.label_smoothing)
+            if lam is not None:
+                loss = lam * loss + (1 - lam) * F.cross_entropy(logits, yb[mp], label_smoothing=a.label_smoothing)
         opt.zero_grad(set_to_none=True)
         scaler.scale(loss).backward()
         if a.clip:

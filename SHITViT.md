@@ -798,7 +798,31 @@ these before they enter a screen:
    re-measure the §19.4 table under the recipe), and choose its own 10% step budget from an
    E00 pilot, since stronger augmentation moves the plateau later.
 
+**The strong recipe as implemented** (`--aug strong --mixup 0.8 --drop-path 0.1`):
+`data.augment_strong` does one affine resampling per image with reflection fill (zoom-in to
+60-100% of the area, rotation up to ±15°, shift up to ±1/8 of the side, horizontal flip), then
+brightness, contrast and saturation jitter (±40%); mixup with Beta(0.8, 0.8) in the training
+loop; stochastic depth 0.1. No black fill and no pasted rectangles (so no cutmix or random
+erasing). Re-measured as §19.4 asks, fraction of responses beyond 6 SD (5,000 training images,
+statistics fitted unaugmented):
+
+| Kernel | Unaugmented | Zero-pad crop | Reflect-pad crop | Strong |
+|---|---:|---:|---:|---:|
+| Sobel x | 5.9e-4 | 93.4e-4 | 5.8e-4 | 3.6e-4 |
+| Laplacian | 4.4e-4 | 72.0e-4 | 5.7e-4 | 1.3e-4 |
+| Gabor 0 | 17.6e-4 | 154.2e-4 | 17.9e-4 | 6.2e-4 |
+| Gabor 90 | 15.4e-4 | 164.7e-4 | 16.9e-4 | 5.5e-4 |
+| LoG | 1.0e-4 | 32.1e-4 | 1.2e-4 | 0.8e-4 |
+
+No border artefact. The strong recipe has somewhat fewer extreme responses than unaugmented
+images (bilinear resampling smooths slightly, and contrast jitter scales edges down), a mild
+train/eval shift that applies equally to RGB tokens. An E00 pilot (`jobs/launch_strongpilot.py`)
+gives the curve for choosing the strong arm's 10% budget; that choice is made with the owner.
+(A mechanical rule, "first step within 1 point of the pilot's best", gives 1,500 rather than
+2,500 on the weak-recipe curve, so the budget stays a judgment made from the curve.)
+
 **The screen** (`jobs/launch_screen.py`): E00, E02, E03, E04, E05 and E09, seeds 0-2, one T4
-session per seed. Each run also saves per-example validation predictions (`val_preds.npz`:
+session per seed, run one after another (Colab refused a second concurrent GPU session).
+Each run also saves per-example validation predictions (`val_preds.npz`:
 top-5 classes and top-1 confidence) for paired comparisons. Estimated cost from §19.2.7: about
 2.3 hours and 2.5 units per seed, about 7.5 units in all.

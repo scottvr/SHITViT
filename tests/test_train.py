@@ -5,7 +5,7 @@ import json
 import pytest
 import torch
 
-from shitvit.data import augment, fake_cifar, make_splits
+from shitvit.data import augment, augment_strong, fake_cifar, make_splits
 from shitvit.train import main
 
 COMMON = ["--variant", "E03", "--fake", "600", "--steps", "12", "--eval-every", "6", "--batch", "32",
@@ -44,14 +44,29 @@ def test_augment_crop_flip_geometry(mode):
         assert ok
 
 
-def test_resume_matches_uninterrupted(tmp_path):
-    main(COMMON + ["--out", str(tmp_path / "a")])
+@pytest.mark.parametrize("aug", [[], ["--aug", "strong", "--mixup", "0.8"]], ids=["weak", "strong"])
+def test_resume_matches_uninterrupted(tmp_path, aug):
+    main(COMMON + aug + ["--out", str(tmp_path / "a")])
     # interrupted: --max-minutes 1e-9 stops (after an eval + checkpoint) on the first step
-    main(COMMON + ["--out", str(tmp_path / "b"), "--ckpt", str(tmp_path / "ck"), "--max-minutes", "1e-9"])
+    main(COMMON + aug + ["--out", str(tmp_path / "b"), "--ckpt", str(tmp_path / "ck"), "--max-minutes", "1e-9"])
     first = json.loads((tmp_path / "b" / "summary.json").read_text())
     assert first["steps_done"] < 12 and not first["complete"]
-    main(COMMON + ["--out", str(tmp_path / "b"), "--ckpt", str(tmp_path / "ck")])
+    main(COMMON + aug + ["--out", str(tmp_path / "b"), "--ckpt", str(tmp_path / "ck")])
     a = json.loads((tmp_path / "a" / "summary.json").read_text())["final"]
     b = json.loads((tmp_path / "b" / "summary.json").read_text())["final"]
     assert b["step"] == a["step"] == 12
     assert abs(a["val_loss"] - b["val_loss"]) < 1e-5, (a["val_loss"], b["val_loss"])
+
+
+def test_augment_strong_is_edge_free():
+    """Reflection fill and colour jitter only: on a constant image the output stays constant
+    per image (no border, no paste edge), and values stay in [0, 1]."""
+    x = torch.full((16, 3, 32, 32), 0.5)
+    x[:, 0] = 0.7
+    out = augment_strong(x, torch.Generator().manual_seed(0))
+    assert out.shape == x.shape and out.min() >= 0 and out.max() <= 1
+    flat = out.flatten(2)
+    assert (flat.max(2).values - flat.min(2).values).max() < 1e-5
+    # on natural-ish input it changes the image
+    y = torch.rand(16, 3, 32, 32)
+    assert not torch.allclose(augment_strong(y, torch.Generator().manual_seed(1)), y)

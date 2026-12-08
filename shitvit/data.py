@@ -143,3 +143,38 @@ def augment(x: torch.Tensor, gen: torch.Generator | None = None, pad: int = 4,
     bi = torch.arange(b, device=dev)[:, None, None]
     out = xp.permute(0, 2, 3, 1)[bi, rows[:, :, None], cols[:, None, :]]  # [B,H,W,C]
     return out.permute(0, 3, 1, 2).contiguous()
+
+
+def augment_strong(x: torch.Tensor, gen: torch.Generator | None = None, scale=(0.6, 1.0),
+                   max_rot: float = 15.0, max_shift: float = 0.125, jitter: float = 0.4) -> torch.Tensor:
+    """A stronger recipe that adds no artificial edges (SHITViT.md §19.7, item 3).
+
+    Per image, one affine resampling with REFLECTION fill (zoom-in to an area fraction drawn
+    from `scale`, rotation up to ±max_rot degrees, shift up to ±max_shift of the side,
+    horizontal flip), then brightness, contrast and saturation jitter by factors in
+    [1-jitter, 1+jitter]. Nothing fills with black and no rectangles are pasted, so the filter
+    channels see no border or paste edges (unlike RandAugment's rotate/shear/translate, random
+    erasing or cutmix with their default fills). Bilinear resampling slightly smooths the
+    image; that applies to RGB and filter inputs alike. Mixup, if used, is applied in the
+    training loop (a linear blend, so it adds no edges either). x float [B,3,H,W] in [0,1].
+    """
+    b, dev = x.shape[0], x.device
+    u = lambda: torch.rand(b, generator=gen, device=dev)                       # noqa: E731
+    s = (scale[0] + (scale[1] - scale[0]) * u()).sqrt()                        # side fraction
+    ang = (u() * 2 - 1) * max_rot * torch.pi / 180
+    tx, ty = (u() * 2 - 1) * max_shift * 2, (u() * 2 - 1) * max_shift * 2      # grid units: side = 2
+    fx = torch.where(u() < 0.5, -1.0, 1.0)
+    cos, sin = ang.cos() * s, ang.sin() * s
+    theta = torch.stack([torch.stack([cos * fx, -sin, tx], 1),
+                         torch.stack([sin * fx, cos, ty], 1)], 1)              # [B,2,3]
+    grid = torch.nn.functional.affine_grid(theta, list(x.shape), align_corners=False)
+    out = torch.nn.functional.grid_sample(x, grid, mode="bilinear", padding_mode="reflection",
+                                          align_corners=False)
+    f = lambda: (1 + (u() * 2 - 1) * jitter)[:, None, None, None]             # noqa: E731
+    w = torch.tensor([0.299, 0.587, 0.114], device=dev)[None, :, None, None]
+    out = out * f()                                                            # brightness
+    m = (out * w).sum(1, keepdim=True).mean((2, 3), keepdim=True)
+    out = (out - m) * f() + m                                                  # contrast
+    g = (out * w).sum(1, keepdim=True)
+    out = (out - g) * f() + g                                                  # saturation
+    return out.clamp_(0, 1)
