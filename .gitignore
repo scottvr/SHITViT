@@ -15,3 +15,6 @@ NOTES-LOCAL.md
 *.pth
 *.ckpt
 data/
+
+# local-only notes
+*.local.md

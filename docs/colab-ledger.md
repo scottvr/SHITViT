@@ -17,3 +17,5 @@ check `colab sessions`).
 | 2026-12-07 08:05 | shv-bench2 | T4 | 12 min | 598.93 | 598.68 | 0.25 | EXIT=0 | Stage 0b retry (HF data mirror): throughput per variant + E00 5-epoch check (T4) |
 | 2026-12-07 08:50 | shv-seedvar | T4 | 44 min | 598.68 | 597.88 | 0.80 | EXIT=0 | Stage 1a: E00 seed variance, 3 seeds x (100% 30ep, 10% matched steps, 10% 30ep) (T4) |
 | 2026-12-07 08:56 | (none) | - | - | 597.88 | 597.77 | 0.11 | reconciliation | late billing for shv-seedvar; no sessions running. Night total 600.00 -> 597.77 = 2.23 units |
+| 2026-12-07 22:10 | shv-screen-s1 | T4 | 1 min | 597.65 | 597.65 | 0.00 | session not created | Stage 1 screen, seed 1 (overlaps s0/s2: spend shared) |
+| 2026-12-07 22:11 | shv-screen-s2 | T4 | 1 min | 597.65 | 597.65 | 0.00 | session not created | Stage 1 screen, seed 2 (overlaps s0/s1: spend shared) |

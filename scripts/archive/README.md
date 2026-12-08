@@ -1,0 +1,17 @@
+# Archived scratch scripts
+
+One-off scripts written while exploring, kept for reference, negative results included. Each
+starts with an `ARCHIVED` comment: date, what it measured, where the result went, and anything
+that has since changed underneath it. They are not maintained and may not run against the
+current code without small changes.
+
+| Script | What it was for |
+|---|---|
+| edge_outliers.py | Filter-channel outliers under each augmentation (§19.4, §19.7 tables) |
+| padcheck.py | First zero-pad vs reflect-pad artefact check (superseded by edge_outliers.py) |
+| e08_overfit.py | E08's slow start with a shared projection (§19.2.8) |
+| pick_budget.py | Mechanical 10% step-budget rule; does not reproduce 2,500 (negative result) |
+
+A trick not saved as a file: to check what a Colab job will run without a VM, put a stub
+`launch_common.py` containing `def launch(tag, s): print(tag); print(s)` next to a copy of the
+launcher and run it locally; it prints the generated shell script.
