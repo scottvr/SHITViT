@@ -20,3 +20,5 @@ check `colab sessions`).
 | 2026-12-07 22:10 | shv-screen-s1 | T4 | 1 min | 597.65 | 597.65 | 0.00 | session not created | Stage 1 screen, seed 1 (overlaps s0/s2: spend shared) |
 | 2026-12-07 22:11 | shv-screen-s2 | T4 | 1 min | 597.65 | 597.65 | 0.00 | session not created | Stage 1 screen, seed 2 (overlaps s0/s1: spend shared) |
 | 2026-12-08 03:31 | shv-screen-s0 | T4 | 331 min | 597.77 | 596.11 | 1.66 | interrupted | Stage 1 screen, seed 0 (6 variants x 3 protocols, reflect pad) |
+| 2026-12-08 05:49 | shv-screen-s1 | T4 | 138 min | 596.11 | 593.16 | 2.95 | EXIT=0 | Stage 1 screen, seed 1 (6 variants x 3 protocols, reflect pad) |
+| 2026-12-08 08:17 | shv-screen-s2 | T4 | 149 min | 593.16 | 589.97 | 3.19 | EXIT=0 | Stage 1 screen, seed 2 (6 variants x 3 protocols, reflect pad) |
