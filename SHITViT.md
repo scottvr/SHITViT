@@ -691,7 +691,9 @@ not exhaustive. Repeat them before any write-up, especially for 2025-2026 small-
 ### 19.3 Stage 1a result: E00 seed-to-seed spread (2026-12-07)
 
 Three seeds of the E00 baseline on a T4 (FP16), seeds varying initialisation, batch order and
-augmentation with the data split held fixed (split seed 0). Final validation top-1 on the 5,000
+augmentation with the data split held fixed (split seed 0). These runs used **zero-padded**
+crops; the reflect-padding decision (§19.7) supersedes them, and the Stage 1 screen's E00 rows
+are the rerun. Final validation top-1 on the 5,000
 held-out training images; `results/colab/2026-12-07-seedvar-t4`, 0.80 units.
 
 | Data | Protocol | Steps | Mean top-1 | SD over seeds | Range |
@@ -776,3 +778,27 @@ these before they enter a screen:
   (§19.4), the 10% step budget (§19.2.2) and whether to screen under a stronger augmentation
   recipe too (§19.2.3). Then screen E00, E02, E03, E04, E05 and E09 at 10% and 100% with 3 seeds.
 - Stage 2 as in §14.
+
+### 19.7 Decisions for Stage 1 (owner, 2026-12-07)
+
+1. **Crop padding: reflect, for every variant** (`--pad-mode reflect`, the default from this
+   commit on; `config.json` records it). The zero-padded Stage 1a numbers in §19.3 are kept as
+   a record but superseded.
+2. **10% data step budget: 2,500 steps** (about 71 passes over the 4,500 images), with a full
+   warmup-plus-cosine schedule ending at step 2,500. Fixed from E00's Stage 1a curve only,
+   before any other variant ran: on the 10,530-step schedule, E00's validation top-1 is flat at
+   about 20-21.5% from step ~1,050 to ~4,900 and its validation loss is lowest around steps
+   1,050-1,400, so any value from 2,000 to 3,000 is defensible and 2,500 is the middle of the
+   range the owner suggested. The screen evaluates every 250 steps at 10% so the curves show
+   whether 2,500 also suits the 256-token variants. The 100% protocol stays 30 epochs (10,530
+   steps); the 10%/30-epoch protocol (1,050 steps) is kept as secondary.
+3. **Stronger augmentation: yes, as a separate arm after the weak-recipe screen,** for the main
+   contrasts (E00, E02, E03, E04). Before it runs: check that the recipe adds no artificial
+   edges to the filter channels (any black-filling geometric op, random erasing or cutmix can;
+   re-measure the §19.4 table under the recipe), and choose its own 10% step budget from an
+   E00 pilot, since stronger augmentation moves the plateau later.
+
+**The screen** (`jobs/launch_screen.py`): E00, E02, E03, E04, E05 and E09, seeds 0-2, one T4
+session per seed. Each run also saves per-example validation predictions (`val_preds.npz`:
+top-5 classes and top-1 confidence) for paired comparisons. Estimated cost from §19.2.7: about
+2.3 hours and 2.5 units per seed, about 7.5 units in all.

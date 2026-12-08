@@ -29,7 +29,8 @@ def load(root: Path):
                      "seed": s["seed"], "final": s["final"]["val_top1"] if s.get("final") else None,
                      "best": s["best"]["val_top1"] if s.get("best") else None,
                      "steps": s["steps_done"], "complete": s["complete"],
-                     "mins": round(s["train_secs"] / 60, 1), "precision": s["precision"]})
+                     "mins": round(s["train_secs"] / 60, 1), "precision": s["precision"],
+                     "pad": a.get("pad_mode", "zero")})
     return runs
 
 

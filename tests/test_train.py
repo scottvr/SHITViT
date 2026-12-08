@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 import torch
 
 from shitvit.data import augment, fake_cifar, make_splits
@@ -27,13 +28,16 @@ def test_splits_nested_stratified_disjoint():
     assert make_splits(y, split_seed=1, val_per_class=5)["val"] != s["val"]
 
 
-def test_augment_crop_flip_geometry():
+@pytest.mark.parametrize("mode", ["reflect", "zero"])
+def test_augment_crop_flip_geometry(mode):
     x = torch.rand(64, 3, 32, 32)
     g = torch.Generator().manual_seed(0)
-    out = augment(x, g)
+    out = augment(x, g, pad_mode=mode)
     assert out.shape == x.shape
-    # every output is a shifted (possibly flipped) window of the zero-padded input
-    xp = torch.nn.functional.pad(x, (4, 4, 4, 4))
+    # every output is a shifted (possibly flipped) window of the padded input
+    xp = torch.nn.functional.pad(x, (4, 4, 4, 4), **({"mode": "reflect"} if mode == "reflect" else {}))
+    if mode == "reflect":
+        assert (out != 0).all()                       # no black border under reflect padding
     for i in range(8):
         ok = any(torch.equal(out[i], w) or torch.equal(out[i], w.flip(-1))
                  for oy in range(9) for ox in range(9) for w in [xp[i, :, oy:oy + 32, ox:ox + 32]])

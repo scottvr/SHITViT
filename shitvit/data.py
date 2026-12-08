@@ -118,13 +118,22 @@ def manifest_digest(m: dict) -> str:
     return hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()[:16]
 
 
-def augment(x: torch.Tensor, gen: torch.Generator | None = None, pad: int = 4) -> torch.Tensor:
-    """Random crop with zero padding + horizontal flip, batched on x's device.
+def augment(x: torch.Tensor, gen: torch.Generator | None = None, pad: int = 4,
+            pad_mode: str = "reflect") -> torch.Tensor:
+    """Random crop with padding + horizontal flip, batched on x's device.
     x float [B,3,H,W] in [0,1]. The same augmented image feeds RGB and filter branches, because
-    the tokenizer computes responses from it (§6: identical geometric augmentation)."""
+    the tokenizer computes responses from it (§6: identical geometric augmentation).
+    pad_mode "reflect" (default since 2026-12-07) or "zero" (torchvision's default, used by the
+    Stage 1a seed-variance runs): zero padding puts an artificial black edge into the filter
+    channels during training only (SHITViT.md §19.4)."""
     b, _, h, w = x.shape
     dev = x.device
-    xp = torch.nn.functional.pad(x, (pad, pad, pad, pad))
+    if pad_mode == "reflect":
+        xp = torch.nn.functional.pad(x, (pad, pad, pad, pad), mode="reflect")
+    elif pad_mode == "zero":
+        xp = torch.nn.functional.pad(x, (pad, pad, pad, pad))
+    else:
+        raise ValueError(pad_mode)
     oy = torch.randint(0, 2 * pad + 1, (b,), generator=gen, device=dev)
     ox = torch.randint(0, 2 * pad + 1, (b,), generator=gen, device=dev)
     flip = torch.rand(b, generator=gen, device=dev) < 0.5

@@ -52,6 +52,8 @@ def parse(argv=None):
     p.add_argument("--label-smoothing", type=float, default=0.1)
     p.add_argument("--drop-path", type=float, default=0.0)
     p.add_argument("--clip", type=float, default=1.0)
+    p.add_argument("--pad-mode", default="reflect", choices=["reflect", "zero"],
+                   help="crop padding; zero creates artificial edges in filter channels (§19.4)")
     p.add_argument("--dim", type=int, default=192)
     p.add_argument("--depth", type=int, default=6)
     p.add_argument("--heads", type=int, default=6)
@@ -93,10 +95,12 @@ def param_groups(model, wd):
 
 
 @torch.no_grad()
-def evaluate(model, x_u8, y, dev, autocast, batch=1000, bins=15):
+def evaluate(model, x_u8, y, dev, autocast, batch=1000, bins=15, preds=False):
+    """Validation metrics; with preds=True also returns per-example top-5 class indices and
+    top-1 confidence (for paired comparisons between models, §11)."""
     model.eval()
     loss = top1 = top5 = 0.0
-    confs, hits = [], []
+    confs, hits, tops = [], [], []
     for i in range(0, len(y), batch):
         xb = x_u8[i:i + batch].to(dev).float().div_(255)
         yb = y[i:i + batch].to(dev)
@@ -106,6 +110,7 @@ def evaluate(model, x_u8, y, dev, autocast, batch=1000, bins=15):
         t5 = logits.topk(5, 1).indices
         top1 += (t5[:, 0] == yb).sum().item()
         top5 += (t5 == yb[:, None]).any(1).sum().item()
+        tops.append(t5)
         pr = logits.softmax(1)
         c, pred = pr.max(1)
         confs.append(c)
@@ -119,7 +124,11 @@ def evaluate(model, x_u8, y, dev, autocast, batch=1000, bins=15):
         if m.any():
             ece += m.float().mean().item() * abs(c[m].mean().item() - h[m].mean().item())
     model.train()
-    return {"loss": loss / n, "top1": top1 / n, "top5": top5 / n, "ece": ece}
+    out = {"loss": loss / n, "top1": top1 / n, "top5": top5 / n, "ece": ece}
+    if preds:
+        out["_top5"] = torch.cat(tops).short().cpu()
+        out["_conf"] = c.half().cpu()
+    return out
 
 
 def main(argv=None):
@@ -233,7 +242,7 @@ def main(argv=None):
             perm, pos = torch.randperm(n_tr, generator=order_gen).to(dev), 0
         bi = perm[pos * a.batch:(pos + 1) * a.batch]
         pos += 1
-        xb = augment(x_tr[bi].float().div_(255), gen)
+        xb = augment(x_tr[bi].float().div_(255), gen, pad_mode=a.pad_mode)
         yb = y_tr[bi]
         if step == timing_skip or (t_mark is None and step > timing_skip):
             if dev.type == "cuda":
@@ -265,7 +274,12 @@ def main(argv=None):
             now = time.time()
             if t_mark is not None:
                 train_time += now - t_mark
-            m = evaluate(model, x_va, y_va, dev, autocast)
+            m = evaluate(model, x_va, y_va, dev, autocast, preds=last or bool(timeout))
+            if "_top5" in m:                                  # per-example, final eval only
+                import numpy as np
+                np.savez_compressed(out / "val_preds.npz", top5=m.pop("_top5").numpy(),
+                                    conf=m.pop("_conf").numpy(), label=y_va.cpu().numpy().astype("int16"),
+                                    step=step)
             rec = {"step": step, "pass": round(step / steps_per_pass, 3), "seen": seen,
                    "train_loss": run_loss / max(run_n, 1), "val_loss": m["loss"], "val_top1": m["top1"],
                    "val_top5": m["top5"], "val_ece": m["ece"], "lr": sched.get_last_lr()[0],

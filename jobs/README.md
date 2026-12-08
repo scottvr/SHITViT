@@ -11,6 +11,10 @@ see `tools/colab/COLAB.md`). Start a job with:
 | launch_smoke.py | results/colab/2026-12-07-smoke |
 | launch_bench.py | results/colab/2026-12-07-bench-t4 (failed: data download), results/colab/2026-12-07-bench-t4-r2 |
 | launch_seedvar.py | results/colab/2026-12-07-seedvar-t4 |
+| launch_screen_s{0,1,2}.py | results/colab/2026-12-07-screen-t4-s{0,1,2} |
+
+`launch_screen_s<N>.py` are symlinks to `launch_screen.py`, which reads the seed from its own
+file name (scp copies the target's content under the link's name).
 
 These files were added in a later commit than the runs (they were in the untracked tools
 directory at first). Each result set's environment file records the code commit it ran.
