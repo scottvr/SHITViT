@@ -22,3 +22,4 @@ file name (scp copies the target's content under the link's name).
 
 These files were added in a later commit than the runs (they were in the untracked tools
 directory at first). Each result set's environment file records the code commit it ran.
+| `launch_strong_more.py` | `results/colab/2026-12-08-strong-more-t4` | Strong arm extra seeds 3-5, E00/E02, with saved weights (§19.11) |

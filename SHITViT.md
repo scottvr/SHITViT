@@ -959,3 +959,57 @@ How the result will be read (paired differences, 10% data):
 | E02 - E00 shrinks to under 1 point | The fused gain was mostly a substitute for augmentation; a negative result for H1 under a reasonable recipe |
 | E03 - E02 turns positive | Separate tokens benefit from regularisation (they overfit sooner under the weak recipe); revisit H4 in Stage 2 with E04 and E06 |
 | E02r - E02 grows | Analytical filters matter more once augmentation covers the generic prior (H3) |
+
+### 19.11 Strong-recipe arm: three seeds (2026-12-08)
+
+Strong recipe (§19.7), 10% data, 10,530 steps, T4, seeds 0-2; E00 seed 0 is the pilot run
+(same configuration, and no change to `shitvit/` between its commit 33fe0a2 and the arm's
+29c9f26, so it is properly paired). All 12 runs completed. `results/colab/2026-12-08-strong-t4`,
+2.70 units (estimate was 1.9).
+
+| Variant | Mean top-1 ± SD | vs E00 (per seed) |
+|---|---:|---|
+| E00 baseline | 31.57 ± 0.35 | |
+| E02 fused filters | 32.81 ± 0.56 | +1.24 (+0.76 +0.70 +2.26) |
+| E02r fused random filters | 32.43 ± 0.45 | +0.85 (+0.06 +0.92 +1.58) |
+| E03 separate filter tokens | 32.19 ± 0.63 | +0.62 (+1.00 -0.06 +0.92) |
+
+E03 - E02 is -0.62 (+0.24 -0.76 -1.34); E02r - E02 is -0.39 (-0.70 +0.22 -0.68).
+Averaging the last five evaluations instead of the final point changes none of these by more
+than 0.1. Per example, E02 is right where E00 is wrong on 434/431/482 images and the reverse on
+396/396/369 (net +38, +35, +113 of 5,000). Mean validation curves:
+
+| Step | 1,000 | 2,500 | 5,000 | 7,500 | 9,000 | 10,530 |
+|---|---:|---:|---:|---:|---:|---:|
+| E00 | 17.5 | 26.7 | 29.2 | 30.9 | 31.4 | 31.6 |
+| E02 | 20.2 | 28.3 | 30.5 | 32.3 | 32.5 | 32.8 |
+| E02r | 20.2 | 27.6 | 29.6 | 31.6 | 32.4 | 32.4 |
+| E03 | 20.2 | 29.0 | 30.8 | 31.9 | 32.0 | 32.2 |
+
+(`scripts/archive/strong_arm_check.py`.)
+
+**Reading, against the table in §19.10.** The result falls between its first two rows, and
+below §15's 2-point threshold:
+
+- **The fused gain survives but is about halved: +1.24, every seed positive.** The gap is
+  steady at +1.1 to +1.6 from step 2,500 to the end, so it is not a final-point fluke. But the
+  mean leans on seed 2 (+2.26); the other two seeds give about +0.7, and three seeds cannot
+  tell 0.7 from 2.
+- **Separate tokens still do not beat fused** (E03 - E02 -0.62, mixed signs). E03 again leads
+  early (steps 2,500-5,000) and falls behind, the same shape as under the weak recipe, so
+  regularisation did not rescue H4. The "E03 - E02 turns positive" row does not apply.
+- **Random filters still give about 70% of the gain** (0.85 of 1.24); E02r - E02 did not grow.
+  The H3 row does not apply.
+- Caveat: the weak and strong arms differ in step budget (2,500 against 10,530) as well as
+  recipe, so "augmentation halves the gain" is not a clean contrast. The supported statement is
+  that under the strong recipe at its own budget the fused gain is about 1.2 points.
+
+**Next (decided before running): three more seeds of E00 and E02 only** (seeds 3-5, same
+configuration, `jobs/launch_strong_more.py`, about 0.8 units), saving final weights
+(`--save-weights`, new; training unchanged) so a corruption check (H2) can reuse them.
+Decision rule on the six-seed paired mean of E02 - E00:
+
+| Six-seed result | Reading |
+|---|---|
+| Mean at least 1.5 and at least 5 of 6 seeds positive | A real gain of roughly threshold size under strong augmentation: worth a Stage 2 confirmation of E02 against E00 |
+| Otherwise | H1 closes as "about 1 point under a reasonable recipe, below threshold"; separate tokens (H4) are not supported under either recipe. Remaining question: robustness (H2), from the saved weights |

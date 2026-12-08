@@ -25,3 +25,4 @@ check `colab sessions`).
 | 2026-12-08 10:05 | shv-screen-s0rest | T4 | 108 min | 589.97 | 587.71 | 2.26 | EXIT=0 | Stage 1 screen, seed 0 remainder (first s0 session lost to local sleep) |
 | 2026-12-08 11:29 | shv-controls | T4 | 84 min | 587.71 | 585.84 | 1.87 | EXIT=0 | Stage 1 controls E00o/E02r/E02t, 3 seeds |
 | 2026-12-08 11:45 | shv-strongpilot | T4 | 17 min | 585.84 | 585.80 | 0.04 | EXIT=0 | Strong-recipe E00 pilot (10% curve + 100% 30ep) |
+| 2026-12-08 16:21 | shv-strong | T4 | 126 min | 585.69 | 582.99 | 2.70 | EXIT=0 | Strong-recipe arm, 10% data, E00/E02/E02r/E03 x 3 seeds |

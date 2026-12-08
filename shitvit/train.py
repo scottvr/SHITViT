@@ -68,6 +68,8 @@ def parse(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--ckpt", default="")
     p.add_argument("--test", action="store_true", help="also evaluate the official test set")
+    p.add_argument("--save-weights", action="store_true",
+                   help="write the final model weights (fp32 state_dict) to OUT/model.pt for later evaluation")
     p.add_argument("--max-minutes", type=float, default=0, help="stop cleanly after this long")
     return p.parse_args(argv)
 
@@ -327,6 +329,9 @@ def main(argv=None):
     if a.test and not a.fake:
         xt, yt = load_cifar100(a.data, train=False)
         summary["test"] = evaluate(model, xt, yt, dev, autocast)
+    if a.save_weights and step >= total:
+        torch.save({"variant": a.variant, "args": vars(a), "step": step,
+                    "model": {k: v.detach().cpu() for k, v in model.state_dict().items()}}, out / "model.pt")
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     print("SUMMARY " + json.dumps({k: summary[k] for k in ("variant", "frac", "steps_done", "imgs_per_sec",
                                                            "secs_per_100pct_epoch", "peak_mem_mb")}), flush=True)

@@ -70,3 +70,15 @@ def test_augment_strong_is_edge_free():
     # on natural-ish input it changes the image
     y = torch.rand(16, 3, 32, 32)
     assert not torch.allclose(augment_strong(y, torch.Generator().manual_seed(1)), y)
+
+
+def test_save_weights_roundtrip(tmp_path):
+    """--save-weights writes a CPU state_dict that loads strictly into a freshly built model."""
+    from shitvit.variants import build
+    main(COMMON + ["--out", str(tmp_path / "w"), "--save-weights"])
+    s = torch.load(tmp_path / "w" / "model.pt", weights_only=False)
+    assert s["step"] == 12 and s["variant"] == s["args"]["variant"]
+    assert all(v.device.type == "cpu" for v in s["model"].values())
+    a = s["args"]
+    model = build(a["variant"], a["seed"], dim=a["dim"], depth=a["depth"], heads=a["heads"])
+    model.load_state_dict(s["model"], strict=True)
