@@ -1013,3 +1013,23 @@ Decision rule on the six-seed paired mean of E02 - E00:
 |---|---|
 | Mean at least 1.5 and at least 5 of 6 seeds positive | A real gain of roughly threshold size under strong augmentation: worth a Stage 2 confirmation of E02 against E00 |
 | Otherwise | H1 closes as "about 1 point under a reasonable recipe, below threshold"; separate tokens (H4) are not supported under either recipe. Remaining question: robustness (H2), from the saved weights |
+
+### 19.12 Six seeds of E00 and E02 under the strong recipe (2026-12-08)
+
+Seeds 3-5 added (`results/colab/2026-12-08-strong-more-t4`, 0.91 units; final weights saved as
+`model.pt` per run, kept locally, not in git).
+
+| | Six seeds |
+|---|---|
+| E00 | 31.64 ± 0.32 |
+| E02 | 33.11 ± 0.52 |
+| E02 - E00 per seed | +0.76 +0.70 +2.26 +1.58 +1.34 +2.20 |
+| E02 - E00 mean | **+1.47** (SD 0.68, standard error 0.28) |
+
+**Against the rule in §19.11** (mean at least 1.5 and at least 5 of 6 positive): 6 of 6 seeds are
+positive, but the mean is 1.47, so **the rule is not met**, by 0.03. Read as written: H1 closes
+below threshold under the strong recipe. Stated plainly, the evidence is that fused filter
+evidence gives a real gain (every seed, about 5 standard errors from zero) of roughly 1.5 points
+at 10% data under strong augmentation, against 2.6 under the weak recipe, and short of §15's
+2-point bar. Whether a reliable 1.5 points justifies a Stage 2 confirmation anyway is the
+owner's call, not a rule outcome.
