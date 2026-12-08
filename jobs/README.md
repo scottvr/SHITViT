@@ -14,6 +14,7 @@ see `tools/colab/COLAB.md`). Start a job with:
 | launch_screen_s{0,1,2}.py | results/colab/2026-12-07-screen-t4-s{0,1,2} |
 | launch_screen_s0rest.py | results/colab/<date>-screen-t4-s0rest (finishes seed 0) |
 | launch_controls.py | results/colab/<date>-controls-t4 (E00o, E02r, E02t) |
+| launch_strong.py | results/colab/<date>-strong-t4 (E00 seed 0 = the pilot) |
 | launch_strongpilot.py | results/colab/<date>-strongpilot-t4 |
 
 `launch_screen_s<N>.py` are symlinks to `launch_screen.py`, which reads the seed from its own

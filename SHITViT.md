@@ -944,3 +944,18 @@ stays near 2.5 (no memorisation) and validation accuracy climbs until about step
 At 100% data and 30 epochs it scores 49.28 against 53.87 (mixup and stochastic depth need a
 longer schedule). The decisive next question is whether E02's 2.6-point gain survives under a
 recipe that already supplies a large share of the missing inductive bias.
+
+### 19.10 Strong-recipe arm (decided 2026-12-08, written before it ran)
+
+The owner chose 10,530 steps at 10% data for the strong recipe (the 100%-data step count; the
+strong recipe does not memorise the subset). E00, E02, E02r and E03, seeds 0-2; E00 seed 0 is
+the pilot run (identical configuration). Job: `jobs/launch_strong.py`.
+
+How the result will be read (paired differences, 10% data):
+
+| Outcome | Reading |
+|---|---|
+| E02 - E00 stays near +2.6 | Filter evidence adds something augmentation does not: worth a Stage 2 confirmation (100 epochs, test set, corruptions) of E02 against E00 |
+| E02 - E00 shrinks to under 1 point | The fused gain was mostly a substitute for augmentation; a negative result for H1 under a reasonable recipe |
+| E03 - E02 turns positive | Separate tokens benefit from regularisation (they overfit sooner under the weak recipe); revisit H4 in Stage 2 with E04 and E06 |
+| E02r - E02 grows | Analytical filters matter more once augmentation covers the generic prior (H3) |
