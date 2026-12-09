@@ -11,8 +11,8 @@ import torch
 
 from .kernels import ResponseBank, analytical_bank, random_bank
 from .model import Backbone, ViT
-from .tokenizers import (ExtraRGBTokenizer, FusedTokenizer, HeteroTokenizer, OverlapRGBTokenizer,
-                         RGBTokenizer)
+from .tokenizers import (ExtraRGBTokenizer, FusedTokenizer, GlobalFeatureTokenizer, HeteroTokenizer,
+                         OverlapRGBTokenizer, RGBTokenizer)
 
 VARIANTS = {
     "E00": "vanilla ViT, RGB patches",
@@ -31,6 +31,10 @@ VARIANTS = {
     "E00o": "RGB-only, overlapping 10x10 windows at stride 4 (receptive field of a fused token)",
     "E02r": "RGB + frozen random filters fused by location (E02 with E04's bank)",
     "E02t": "RGB + trainable filter bank fused by location (init from the random bank)",
+    # added 2026-12-08 (SHITViT.md §19.16): §16's feature-axis tokens; 73 tokens each
+    "E14": "RGB patches + one global token per fixed filter map (8x8 pooled mean and |mean|)",
+    "E14r": "E14 with E04's frozen random bank",
+    "E14g": "RGB patches + 9 global tokens of pooled RGB (matched-length control, no filters)",
 }
 
 
@@ -68,6 +72,12 @@ def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_see
     if variant == "E02t":
         k, n, g = random_bank(filter_seed)
         return FusedTokenizer(ResponseBank(k, n, g, trainable=True), dim, img_size, patch)
+    if variant == "E14":
+        return GlobalFeatureTokenizer(fixed(), dim, img_size, patch)
+    if variant == "E14r":
+        return GlobalFeatureTokenizer(ResponseBank(*random_bank(filter_seed)), dim, img_size, patch)
+    if variant == "E14g":
+        return GlobalFeatureTokenizer(None, dim, img_size, patch, source="rgb")
     raise KeyError(f"unknown variant {variant}; known: {', '.join(VARIANTS)}")
 
 

@@ -1136,3 +1136,61 @@ by-product.
 per group) on CIFAR-100 from scratch. Not tested: the identity and mask ablations (H5-H7, E06,
 E08), the orthogonal feature-axis tokens of §16 (E14/E15), which §16 asks to keep even if E03
 fails, learned or pretrained evidence (E10-E12), and different sensors or modalities.
+
+### 19.15 Does the filter-channel shift explain the robustness profile? (written before it ran)
+
+Owner approved 2026-12-08. `scripts/filter_shift.py` fits the analytical bank's standardisation
+on the 10% training subset, exactly as in training. On a fixed sample of 2,000 test images, the
+same in every corruption and severity, it measures each channel's SD relative to the clean
+images, and the fraction of responses beyond 6 SD. It does this for the 9 filter channels and
+for the 3 standardised RGB channels.
+
+Per corruption, define the **excess filter shift** as the mean |log SD ratio| over the filter
+channels minus the same over the RGB channels, averaged over severities. Compare it, over all
+19 corruptions, with E02's corruption gain beyond its clean gain (§19.14). Spearman rank
+correlation ρ:
+
+| Result | Reading |
+|---|---|
+| ρ ≤ -0.6 | Supported: E02 loses where the filter channels move further than RGB does |
+| -0.6 < ρ ≤ -0.2 | Partly: the shift explains some of the profile, not all |
+| ρ > -0.2 | Not supported: look for another explanation, for example changes in spatial structure that leave channel SDs alone |
+
+SD ratios are a coarse measure. A corruption can rearrange responses without changing their
+spread, and glass blur may be one, so the per-corruption rows are reported as well as ρ.
+
+### 19.16 E14: feature-axis tokens (§16), screen (written before it ran)
+
+Owner approved 2026-12-08 as the last new idea before wrapping up. §16's orthogonal
+tokenization: E00's 64 RGB patch tokens, plus **one global token per filter map**.
+
+**Implementation** (`GlobalFeatureTokenizer`):
+- Each of the 9 standardised filter maps is pooled to an 8x8 grid with two values per cell, the
+  mean and the mean |response|. A plain mean cancels signed edge and texture responses.
+- Each pooled map goes through its own linear projection to D=192, then gets a shared learned
+  global position embedding and its type embedding.
+- Sequence length is 73, against 64 for E00, so compute is about the same as E00.
+- Tokenizer parameters: E14 246.7k, against 49.3k for E02 and 21.7k for E00. The backbone is the
+  same 2.689M in every variant.
+
+**Controls.** E14r uses E04's frozen random bank. E14g has 9 global tokens, each its own
+projection of the 8x8 mean-pooled RGB image: same token count, no filter evidence (357k
+tokenizer parameters).
+
+**Runs** (`jobs/launch_e14.py`, about 2 units):
+- Weak recipe, seeds 0-2: 10% data at 2,500 steps, and 100% data at 30 epochs. These pair with
+  the Stage 1 E00 and E02 runs.
+- Strong recipe, seeds 3-5, 10% data at 10,530 steps, E14 and E14g only, with saved weights.
+  These pair with E00 and E02 seeds 3-5.
+- Corruption evaluation of E00, E02, E14 and E14g at seeds 3-5.
+- CIFAR-100-C downloads in the background during training. It shares the VM's 2 CPUs, so this
+  session's timing figures are not comparable with earlier sessions.
+
+**Reading** (paired differences at 10% data, both recipes):
+
+| Result | Reading |
+|---|---|
+| E14 - E00 ≥ +1 and E14 - E14g ≥ +1, under both recipes | Global filter-map tokens carry useful evidence. If E14 also ≥ E02, feature-axis tokens match fusion at the same sequence cost: worth a follow-up (E15, global plus local) |
+| E14 within 1 point of E14g | Extra global tokens act the same with or without filter evidence: nothing filter-specific |
+| E14 ≤ E00 | No value from feature-axis tokens in this form |
+| E14's corruption gain beyond its clean gain is clearly better than E02's (by at least 1 point, all seeds) | Pooling over the whole map averages noise away: feature-axis evidence is more robust than per-patch filter evidence. Expected direction, stated beforehand |

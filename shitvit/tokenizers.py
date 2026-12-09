@@ -185,3 +185,69 @@ class HeteroTokenizer(_BankMixin, TokenizerBase):
             else:
                 out.append(self.feat_projs[g](patchify(x, self.patch)))
         return self.finish(out)
+
+
+class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
+    """E14 / E14r / E14g: RGB patch tokens plus one GLOBAL token per feature map (§16, the
+    orthogonal feature-axis tokenization; added 2026-12-08, SHITViT.md §19.16).
+
+    source="filters": each of the bank's K maps is pooled to a pool x pool grid with two statistics
+      per cell, mean and mean |response| (a plain mean cancels signed edge and texture responses),
+      flattened (2*pool*pool values) and projected by its own Linear to D. One token per kernel.
+    source="rgb" (E14g, matched-length control): `n_global` tokens, each its own Linear projection
+      of the pool x pool mean-pooled normalised RGB image (3*pool*pool values). No filter evidence.
+
+    Global tokens get one shared learned global position embedding (P_global in §16) plus their
+    type embedding K_k. Metadata: global tokens have position (-1, -1) and type id 1..K, after the
+    64 RGB tokens (type 0). Sequence length 64 + K.
+    """
+
+    def __init__(self, bank: ResponseBank | None, dim=192, img_size=32, patch=4, pool=8,
+                 source="filters", n_global=9):
+        if source == "filters":
+            names = list(bank.names)
+        else:
+            names = [f"rgbglobal{i + 1}" for i in range(n_global)]
+        super().__init__(dim, img_size, patch, ["rgb"] + names)
+        self.source, self.pool, self.n_global = source, pool, len(names)
+        if source == "filters":
+            self.bank = bank
+        s = self.grid * self.grid
+        k = self.n_global
+        self.rgb_proj = nn.Linear(3 * patch * patch, dim)
+        d_in = 2 * pool * pool if source == "filters" else 3 * pool * pool
+        self.g_weight = nn.Parameter(torch.empty(k, d_in, dim))
+        self.g_bias = nn.Parameter(torch.zeros(k, dim))
+        for i in range(k):                       # nn.Linear's default init, per projection
+            nn.init.kaiming_uniform_(self.g_weight.data[i].T, a=5 ** 0.5)
+            bound = 1 / d_in ** 0.5
+            nn.init.uniform_(self.g_bias.data[i], -bound, bound)
+        self.global_pos = nn.Parameter(torch.zeros(1, 1, dim))
+        nn.init.trunc_normal_(self.global_pos, std=0.02)
+        rc = self.positions[:s]
+        self.register_buffer("positions", torch.cat([rc, torch.full((k, 2), -1, dtype=rc.dtype)]),
+                             persistent=False)
+        self.register_buffer("type_ids", torch.cat([torch.zeros(s, dtype=torch.long),
+                                                    torch.arange(1, k + 1)]), persistent=False)
+
+    @property
+    def num_tokens(self) -> int:
+        return self.grid * self.grid + self.n_global
+
+    def fit(self, train_images):
+        if self.source == "filters":
+            super().fit(train_images)
+
+    def forward(self, images):
+        xr = self.norm_rgb(images)
+        rgb = self.rgb_proj(patchify(xr, self.patch)) + self.pos + self.type_embed[0]
+        if self.source == "filters":
+            r = self.bank(images)                                   # [B,K,H,W], standardised
+            g = torch.cat([F.adaptive_avg_pool2d(r, self.pool).flatten(2),
+                           F.adaptive_avg_pool2d(r.abs(), self.pool).flatten(2)], 2)   # [B,K,2pp]
+        else:
+            g = F.adaptive_avg_pool2d(xr, self.pool).flatten(1)                      # [B,3pp]
+            g = g[:, None].expand(-1, self.n_global, -1)
+        g = torch.einsum("bki,kid->bkd", g, self.g_weight) + self.g_bias
+        g = g + self.global_pos + self.type_embed[1:]
+        return torch.cat([rgb, g], 1)

@@ -124,7 +124,7 @@ def test_patchify_order():
 
 EXPECTED_N = {"E00": 64, "E01": 64, "E02": 64, "E03": 256, "E04": 256, "E05": 256, "E06": 256,
               "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256,
-              "E00o": 64, "E02r": 64, "E02t": 64}
+              "E00o": 64, "E02r": 64, "E02t": 64, "E14": 73, "E14r": 73, "E14g": 73}
 
 
 @pytest.mark.parametrize("variant", list(VARIANTS))
@@ -138,8 +138,11 @@ def test_variant_shapes_metadata_and_backprop(variant):
     assert tok.type_ids.shape == (EXPECTED_N[variant],)
     assert tok.num_tokens == EXPECTED_N[variant]
     s = tok.grid ** 2
+    if variant.startswith("E14"):       # 64 RGB tokens, then one global token per type
+        assert (tok.type_ids[:s] == 0).all() and torch.equal(tok.type_ids[s:], torch.arange(1, 10))
+        assert (tok.positions[s:] == -1).all()
     # shared position IDs across types, type-major order
-    for k in range(len(tok.type_names)):
+    for k in range(0 if variant.startswith("E14") else len(tok.type_names)):
         assert torch.equal(tok.positions[k * s:(k + 1) * s], tok.positions[:s])
         assert (tok.type_ids[k * s:(k + 1) * s] == k).all()
     out = m(x)
