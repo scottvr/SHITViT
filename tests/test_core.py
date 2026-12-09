@@ -125,7 +125,8 @@ def test_patchify_order():
 EXPECTED_N = {"E00": 64, "E01": 64, "E02": 64, "E03": 256, "E04": 256, "E05": 256, "E06": 256,
               "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256,
               "E00o": 64, "E02r": 64, "E02t": 64, "E14": 73, "E14r": 73, "E14g": 73,
-              "E02e": 64, "E14m": 73}
+              "E02e": 64, "E14m": 73, "E02er": 64, "E02et": 64, "E02en": 64, "E02e14": 73,
+              "E07c": 64}
 
 
 @pytest.mark.parametrize("variant", list(VARIANTS))
@@ -139,11 +140,11 @@ def test_variant_shapes_metadata_and_backprop(variant):
     assert tok.type_ids.shape == (EXPECTED_N[variant],)
     assert tok.num_tokens == EXPECTED_N[variant]
     s = tok.grid ** 2
-    if variant.startswith("E14"):       # 64 RGB tokens, then one global token per type
+    if (variant.startswith("E14") or variant == "E02e14"):       # 64 RGB tokens, then one global token per type
         assert (tok.type_ids[:s] == 0).all() and torch.equal(tok.type_ids[s:], torch.arange(1, 10))
         assert (tok.positions[s:] == -1).all()
     # shared position IDs across types, type-major order
-    for k in range(0 if variant.startswith("E14") else len(tok.type_names)):
+    for k in range(0 if (variant.startswith("E14") or variant == "E02e14") else len(tok.type_names)):
         assert torch.equal(tok.positions[k * s:(k + 1) * s], tok.positions[:s])
         assert (tok.type_ids[k * s:(k + 1) * s] == k).all()
     out = m(x)
@@ -259,8 +260,8 @@ def test_fused_embed_swap_equals_forward():
     from shitvit.variants import build
     torch.manual_seed(0)
     x = torch.rand(2, 3, 32, 32)
-    for v in ("E02", "E02e"):
-        t = build(v, 0).tokenizer
+    for v in ("E02", "E02e", "E02en", "E02e14", "E14", "E14m"):
+        t = build(v, 0).tokenizer.eval()
         t.fit(x)
         assert torch.equal(t.embed(x, x), t(x))
 
@@ -278,3 +279,17 @@ def test_swap_modes_agree_on_identical_inputs():
     for mode in ("r", "m", "d"):
         assert top1(m, x, x, y, dev, mode) == 1.0
     assert top1(m, x, x.flip(0), y, dev, "r") < 1.0
+
+
+def test_swap2_modes_agree_on_identical_inputs():
+    from shitvit.swap2 import top1
+    from shitvit.variants import build
+    torch.manual_seed(0)
+    x = torch.randint(0, 256, (16, 3, 32, 32), dtype=torch.uint8)
+    dev = torch.device("cpu")
+    for v in ("E02e", "E14", "E02en", "E02e14", "E02et"):
+        m = build(v, 0).eval()
+        m.tokenizer.fit(x.float() / 255)
+        y = m(x.float() / 255).argmax(1)
+        assert top1(m, x, x, y, dev, "r") == 1.0, v
+        assert top1(m, x, x, y, dev, "rel") == 1.0, v

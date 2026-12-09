@@ -1446,3 +1446,47 @@ On clean images with the within-patch detail removed (d0), E02 falls from 33.2 t
 were not run at 100% data. The swap mixes
 inputs never seen in training, so its magnitudes are approximate. Test-set and corruption figures
 come from the strong-recipe seeds 3-5 only.
+
+### 19.20 Why location decides robustness, and what E02e's gain is (written before it ran)
+
+The owner approved (2026-12-09) the E14 swap test and the open questions of §19.19, and gave a
+standing approval for further unagreed runs within 25 more units. One T4 session
+(`jobs/launch_why.py`, about 4 units).
+
+**New variants** (`shitvit/variants.py`; each 64 or 73 tokens):
+
+| ID | What it is | Question |
+|---|---|---|
+| E02er | E02e with E04's frozen random bank | Does the energy of *any* fixed filters help, or of the analytical ones? |
+| E02et | E02e with a trainable bank (initialised from the random bank), BatchNorm after it | Does learning the filters (with the same nonlinearity and pooling) do as well? |
+| E07c | A learned 3-layer conv stem (3x3 convs, BatchNorm, ReLU; 3->48->96->192, strides 1, 2, 2; then 1x1), 64 tokens, about 245k parameters | The "Early Convolutions" comparator §19.19 said was missing |
+| E02en | E02e with each patch's energy divided by the image's mean energy, per kernel | Candidate 3: is the damage the overall energy *level*? If so, relative energy should keep accuracy and be robust |
+| E02e14 | E02e's patch tokens plus E14's 9 global tokens | Do the two placements combine (accuracy of E02e, robustness of E14)? |
+
+Runs: each new variant under the weak recipe (seeds 0-2, 10%, 2,500 steps) and the strong
+recipe (seeds 3-5, 10%, 10,530 steps, weights saved, then CIFAR-100-C). E02e at 100% data, weak
+recipe, 30 epochs, seeds 0-2 (a §19.19 caveat).
+
+**Evidence-swap test** (`shitvit/swap2.py`) on the saved E14 and E02e models (seeds 3-5), and on
+E02en and E02e14 once trained. Conditions A (all corrupted), B (evidence clean), C (only evidence
+corrupted), Crel (as C, with each kernel's energy rescaled per image to the clean image's mean
+level), and on clean images X (evidence taken from another image). Groups: noise and blur as in
+§19.18.
+
+**Readings, fixed now** (weak recipe is primary for clean accuracy, as in §19.18; robustness is
+"beyond clean" against E00 under the strong recipe):
+
+| Test | Result | Reading |
+|---|---|---|
+| Reliance R = clean − X; damage D = clean − C (noise+blur) | E14's R less than half E02e's, D/R similar | Candidate 1: E14 is robust because it relies on the energy less |
+| | E14's D/R less than half E02e's | Candidates 2 or 3: the same evidence does less damage per unit of reliance in global tokens |
+| Crel vs C (E02e, noise+blur) | Crel recovers ≥ 75% of C's drop | The damage is the overall energy level (candidate 3) |
+| | Crel recovers < 25% | The damage is in the pattern of energy, not its level |
+| E02en (strong) | beyond clean ≥ -1 and clean gain within 1 point of E02e | Relative energy gives E02e's accuracy *and* robustness: the practical design |
+| | beyond clean ≤ -2 | Removing the level shift does not cure fragility |
+| E02e14 | clean within 0.5 of E02e and beyond clean ≥ -1 | The two placements combine |
+| E02er vs E02e (weak) | within 1 point | Energy of any fixed filters helps; the analytical bank is not special |
+| | ≥ 1 below | The analytical filters matter |
+| E07c vs E02e (weak) | E07c ≥ E02e - 1 | E02e's gain is the generic "nonlinear stem" effect (Early Convolutions) |
+| | E02e ≥ E07c + 1 | A fixed filter-energy stem beats a learned conv stem at 10% data (the scattering result, in a ViT) |
+| E02et vs E02e | descriptive | Learned vs fixed filters, same nonlinearity |

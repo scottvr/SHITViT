@@ -133,12 +133,14 @@ class FusedTokenizer(_BankMixin, TokenizerBase):
         k = bank.num_kernels
         if form == "pixels":
             d_in = (k + (3 if include_rgb else 0)) * patch * patch
-        elif form == "stats":       # E02e (§19.18): RGB pixels + per-patch mean and mean |r| per kernel
+        elif form in ("stats", "relstats"):   # E02e (§19.18) / E02en (§19.20)
             assert include_rgb
             d_in = 3 * patch * patch + 2 * k
         else:
             raise ValueError(form)
         self.proj = nn.Linear(d_in, dim)
+        # E02et (§19.20): a trainable bank has no frozen statistics; normalise it with BatchNorm
+        self.bn = nn.BatchNorm2d(k) if (bank.trainable and form != "pixels") else None
 
     def patch_stats(self, r):
         """[B,K,H,W] -> [B,S,2K]: per patch, the K means then the K mean |r| (E14's cell stats)."""
@@ -147,13 +149,27 @@ class FusedTokenizer(_BankMixin, TokenizerBase):
         e = F.avg_pool2d(r.abs(), p).flatten(2)
         return torch.cat([m, e], 1).transpose(1, 2)
 
+    def evidence(self, images):
+        """Stats forms only: per-patch evidence [B,S,2K] (K means, then K energies)."""
+        r = self.bank(images)
+        if self.bn is not None:
+            r = self.bn(r)
+        return self.patch_stats(r)
+
+    def embed_from(self, rgb_images, ev):
+        k = self.bank.num_kernels
+        if self.form == "relstats":   # energy relative to this image's mean energy, per kernel
+            e = ev[..., k:]
+            ev = torch.cat([ev[..., :k], e / (e.mean(1, keepdim=True) + 1e-3)], 2)
+        x = torch.cat([patchify(self.norm_rgb(rgb_images), self.patch), ev], 2)
+        return self.finish([self.proj(x)])
+
     def embed(self, rgb_images, filter_images):
         """Tokens with RGB taken from one image batch and filter evidence from another (the
         §19.18 channel-swap test; forward() passes the same batch twice)."""
+        if self.form != "pixels":
+            return self.embed_from(rgb_images, self.evidence(filter_images))
         r = self.bank(filter_images)
-        if self.form == "stats":
-            x = torch.cat([patchify(self.norm_rgb(rgb_images), self.patch), self.patch_stats(r)], 2)
-            return self.finish([self.proj(x)])
         x = torch.cat([self.norm_rgb(rgb_images), r], 1) if self.include_rgb else r
         return self.finish([self.proj(patchify(x, self.patch))])
 
@@ -226,7 +242,7 @@ class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
     """
 
     def __init__(self, bank: ResponseBank | None, dim=192, img_size=32, patch=4, pool=8,
-                 source="filters", n_global=9, stats="both"):
+                 source="filters", n_global=9, stats="both", patch_stats=False):
         if source == "filters":
             names = list(bank.names)
         else:
@@ -238,7 +254,9 @@ class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
             self.bank = bank
         s = self.grid * self.grid
         k = self.n_global
-        self.rgb_proj = nn.Linear(3 * patch * patch, dim)
+        self.patch_stats = patch_stats        # E02e14 (§19.20): E02e patch tokens + E14 globals
+        assert not patch_stats or (source == "filters" and stats == "both" and pool == self.grid)
+        self.rgb_proj = nn.Linear(3 * patch * patch + (2 * k if patch_stats else 0), dim)
         d_in = ((2 if stats == "both" else 1) * pool * pool if source == "filters"
                 else 3 * pool * pool)
         self.g_weight = nn.Parameter(torch.empty(k, d_in, dim))
@@ -263,17 +281,53 @@ class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
         if self.source == "filters":
             super().fit(train_images)
 
-    def forward(self, images):
-        xr = self.norm_rgb(images)
-        rgb = self.rgb_proj(patchify(xr, self.patch)) + self.pos + self.type_embed[0]
+    def evidence(self, images):
+        """Global evidence before projection: [B,K,pp] (mean) or [B,K,2pp] (means, then energies)."""
         if self.source == "filters":
             r = self.bank(images)                                   # [B,K,H,W], standardised
             g = F.adaptive_avg_pool2d(r, self.pool).flatten(2)                     # [B,K,pp]
             if self.stats == "both":
                 g = torch.cat([g, F.adaptive_avg_pool2d(r.abs(), self.pool).flatten(2)], 2)
-        else:
-            g = F.adaptive_avg_pool2d(xr, self.pool).flatten(1)                      # [B,3pp]
-            g = g[:, None].expand(-1, self.n_global, -1)
+            return g
+        g = F.adaptive_avg_pool2d(self.norm_rgb(images), self.pool).flatten(1)       # [B,3pp]
+        return g[:, None].expand(-1, self.n_global, -1)
+
+    def forward(self, images):
+        return self.embed_from(images, self.evidence(images))
+
+    def embed(self, rgb_images, filter_images):
+        return self.embed_from(rgb_images, self.evidence(filter_images))
+
+    def embed_from(self, rgb_images, g, patch_ev=None):
+        """RGB patch tokens from rgb_images; global tokens from evidence g. With patch_stats, the
+        patch tokens' filter stats come from patch_ev (default: g rearranged, same source)."""
+        xr = patchify(self.norm_rgb(rgb_images), self.patch)
+        if self.patch_stats:
+            pp = self.pool * self.pool
+            if patch_ev is None:
+                patch_ev = torch.cat([g[..., :pp], g[..., pp:]], 1).transpose(1, 2)   # [B,S,2K]
+            xr = torch.cat([xr, patch_ev], 2)
+        rgb = self.rgb_proj(xr) + self.pos + self.type_embed[0]
         g = torch.einsum("bki,kid->bkd", g, self.g_weight) + self.g_bias
         g = g + self.global_pos + self.type_embed[1:]
         return torch.cat([rgb, g], 1)
+
+
+class ConvStemTokenizer(TokenizerBase):
+    """E07c (§19.20): a learned nonlinear convolutional stem in the style of "Early Convolutions
+    Help Transformers See Better" (Xiao et al., 2021), scaled to CIFAR: 3x3 convs with BatchNorm
+    and ReLU, 3->48 (stride 1), 48->96 (stride 2), 96->192 (stride 2), then a 1x1 conv to D.
+    Output grid 8x8 = 64 tokens, like E00. The comparator for E02e's fixed nonlinear stem."""
+
+    def __init__(self, dim=192, img_size=32, patch=4, widths=(48, 96, 192)):
+        super().__init__(dim, img_size, patch, ["rgb"])
+        assert patch == 4
+        layers, c = [], 3
+        for w, st in zip(widths, (1, 2, 2)):
+            layers += [nn.Conv2d(c, w, 3, st, 1, bias=False), nn.BatchNorm2d(w), nn.ReLU(inplace=True)]
+            c = w
+        layers.append(nn.Conv2d(c, dim, 1))
+        self.stem = nn.Sequential(*layers)
+
+    def forward(self, images):
+        return self.finish([self.stem(self.norm_rgb(images)).flatten(2).transpose(1, 2)])

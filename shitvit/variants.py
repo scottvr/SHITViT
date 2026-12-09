@@ -11,7 +11,7 @@ import torch
 
 from .kernels import ResponseBank, analytical_bank, random_bank
 from .model import Backbone, ViT
-from .tokenizers import (ExtraRGBTokenizer, FusedTokenizer, GlobalFeatureTokenizer, HeteroTokenizer,
+from .tokenizers import (ConvStemTokenizer, ExtraRGBTokenizer, FusedTokenizer, GlobalFeatureTokenizer, HeteroTokenizer,
                          OverlapRGBTokenizer, RGBTokenizer)
 
 VARIANTS = {
@@ -38,6 +38,12 @@ VARIANTS = {
     # added 2026-12-09 (SHITViT.md §19.18): controls separating E14's statistic from its token form
     "E02e": "RGB patch + that patch's 9 filter means and 9 mean |response| fused into one token",
     "E14m": "E14 with the mean only (no mean |response|) in each global token",
+    # added 2026-12-09 (SHITViT.md §19.20)
+    "E02er": "E02e with E04's frozen random bank",
+    "E02et": "E02e with a trainable bank (init from the random bank) and BatchNorm",
+    "E02en": "E02e with each patch's energy divided by the image's mean energy, per kernel",
+    "E02e14": "E02e patch tokens plus E14's 9 global tokens",
+    "E07c": "RGB through a learned 3-layer conv stem (Early Convolutions style), 64 tokens",
 }
 
 
@@ -85,6 +91,17 @@ def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_see
         return FusedTokenizer(fixed(), dim, img_size, patch, form="stats")
     if variant == "E14m":
         return GlobalFeatureTokenizer(fixed(), dim, img_size, patch, stats="mean")
+    if variant == "E02er":
+        return FusedTokenizer(ResponseBank(*random_bank(filter_seed)), dim, img_size, patch, form="stats")
+    if variant == "E02et":
+        k, n, g = random_bank(filter_seed)
+        return FusedTokenizer(ResponseBank(k, n, g, trainable=True), dim, img_size, patch, form="stats")
+    if variant == "E02en":
+        return FusedTokenizer(fixed(), dim, img_size, patch, form="relstats")
+    if variant == "E02e14":
+        return GlobalFeatureTokenizer(fixed(), dim, img_size, patch, patch_stats=True)
+    if variant == "E07c":
+        return ConvStemTokenizer(dim, img_size, patch)
     raise KeyError(f"unknown variant {variant}; known: {', '.join(VARIANTS)}")
 
 
