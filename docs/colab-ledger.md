@@ -28,3 +28,4 @@ check `colab sessions`).
 | 2026-12-08 16:21 | shv-strong | T4 | 126 min | 585.69 | 582.99 | 2.70 | EXIT=0 | Strong-recipe arm, 10% data, E00/E02/E02r/E03 x 3 seeds |
 | 2026-12-08 17:10 | shv-strongmore | T4 | 43 min | 582.99 | 582.08 | 0.91 | EXIT=0 | Strong arm extra seeds 3-5, E00/E02, save weights |
 | 2026-12-08 20:39 | shv-corrupt | T4 | 26 min | 582.08 | 581.64 | 0.44 | EXIT=0 | CIFAR-100-C on strong E00/E02 seeds 3-5 (H2) |
+| 2026-12-08 23:32 | shv-e14 | T4 | 132 min | 581.53 | 578.72 | 2.81 | EXIT=0 | E14 screen + filter shift + corruption eval |

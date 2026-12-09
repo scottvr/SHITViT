@@ -1194,3 +1194,75 @@ tokenizer parameters).
 | E14 within 1 point of E14g | Extra global tokens act the same with or without filter evidence: nothing filter-specific |
 | E14 ≤ E00 | No value from feature-axis tokens in this form |
 | E14's corruption gain beyond its clean gain is clearly better than E02's (by at least 1 point, all seeds) | Pooling over the whole map averages noise away: feature-axis evidence is more robust than per-patch filter evidence. Expected direction, stated beforehand |
+
+### 19.17 Results: filter shift (§19.15) and E14 (§19.16), 2026-12-08
+
+`results/colab/2026-12-08-e14-t4`, 2.81 units. All 27 steps exited 0 and all 24 training runs
+completed. Every reloaded model reproduced its recorded validation top-1. CIFAR-100-C matched
+Zenodo's md5. Analysis: `scripts/archive/e14_shift_analysis.py`, `scripts/paired.py`.
+
+**§19.15, filter shift: not supported (ρ = -0.21, on the boundary of "partly").** Spearman
+correlation between excess filter SD shift and E02's corruption gain beyond clean is -0.21 over
+19 corruptions; with the beyond-6-SD fraction instead, -0.37. Contrast is the clearest
+counterexample. It moves the filter channels' spread far more than RGB's (|log SD ratio| 0.92
+against 0.35, because standardised edge responses scale with contrast), yet E02 does *better*
+there (+0.5 beyond clean). Noise moves channel spreads only modestly (excess 0.07-0.12) yet
+costs E02 the most (-3.7 to -6.8). So E02's fragility is not about the scale of its filter
+inputs. A better candidate, untested: per-patch filter tokens carry fine spatial structure
+that noise and blur destroy, and that the model came to rely on.
+
+**§19.16, E14: the first row of the pre-registered table applies.** Paired differences at 10%
+data, validation top-1:
+
+| Recipe | E14 mean | E14 - E00 | E14 - E02 | E14 - E14g | E14 - E14r |
+|---|---:|---|---|---|---|
+| Weak, 2,500 steps (seeds 0-2) | 26.87 | **+4.57** (+4.64 +4.56 +4.50) | **+1.97** (+2.06 +2.50 +1.36) | +4.29 | +3.59 |
+| Strong, 10,530 steps (seeds 3-5) | 34.36 | **+2.65** (+2.48 +2.74 +2.74) | **+0.95** (+0.90 +1.40 +0.54) | +3.37 | (not run) |
+| Weak, 100% data, 30 epochs | 54.22 | +0.35 (-0.36 +0.06 +1.34) | -0.78 | +1.24 | +1.29 |
+
+Clean official test set, strong recipe, seeds 3-5: E14 - E00 **+2.73** (+2.18 +2.66 +3.36).
+
+**Corruption** (CIFAR-100-C, 15 standard corruptions, seeds 3-5, paired):
+
+| | Clean gain vs E00 | Mean-corruption gain vs E00 | Beyond clean |
+|---|---:|---:|---:|
+| E02 | +1.30 | -1.48 | -2.77 |
+| E14 | +2.73 | **+2.75** (+2.40 +2.78 +3.08) | **+0.02** |
+| E14g | -0.97 | -0.43 | +0.53 |
+
+E14 keeps its whole clean advantage under corruption. E02 loses all of it and more. On corrupted
+images E14 beats E02 by 4.2 points (+4.06 +4.14 +4.48). By group, beyond clean, E14 against E02:
+noise +0.75 vs -5.50, blur -0.45 vs -4.30, weather -0.52 vs -1.80, digital +0.41 vs -0.10. The
+robustness row of §19.16 applies: E14's beyond-clean figure exceeds E02's by 2.2-3.5 on every
+seed.
+
+**What this says:**
+
+- **The same nine filters help much more as nine whole-image tokens than fused into every
+  patch**: about double E02's gain at 10% data under the weak recipe, and well above it under the
+  strong recipe. E14 also costs about what E00 costs: 73 tokens, against E03's 256.
+- **The analytical filters matter here** (E14 - E14r +3.6), unlike fused tokens, where random
+  filters gave about 70% of the gain. H3 holds for the feature-axis form.
+- **It is not the extra tokens or parameters.** E14g has the same 9 global tokens with more
+  tokenizer parameters (357k against 247k) and is at or below E00 everywhere.
+- **The benefit is a low-data one.** At 100% data E14 is level with E00 and below E02.
+- **Robustness:** pooling a filter map over 4x4 cells averages out pixel noise, and the mean
+  |response| statistic is a texture-energy summary that survives blur better than per-pixel
+  responses. That is a reasonable explanation, not a tested one.
+- Prior art to check before claiming anything: E14's global tokens are close to classic pooled
+  filter-energy descriptors, for example GIST (Oliva and Torralba, 2001: Gabor energies pooled
+  on a coarse grid), here fed to a ViT as tokens next to the patches. This reference is from
+  memory and not yet checked.
+
+**Against §15's threshold:** E14 beats E00 by well over 2 points at 10% data under both recipes.
+Against the strongest relevant control, E02, it is +1.97 (weak) and +0.95 (strong) on clean
+accuracy, just under and well under the bar. Under corruption it is +4.2.
+
+**Caveats:**
+- One design of global token, chosen before running (8x8 pooling, mean and mean |response|,
+  separate projections), with no tuning and no ablation of its parts.
+- Three seeds per arm and one data split.
+- The test-set and corruption figures come from three strong-recipe seeds only.
+- E14r was not run under the strong recipe or through corruption.
+- E14 has about 5x E02's tokenizer parameters; E14g rules out parameter count as the
+  explanation only for the tokens-of-RGB version.

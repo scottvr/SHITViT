@@ -19,3 +19,4 @@ A trick not saved as a file: to check what a Colab job will run without a VM, pu
 launcher and run it locally; it prints the generated shell script.
 - `strong_arm_check.py` (2026-12-08): strong-arm curves, last-5-eval paired diffs and per-example E02/E00 counts behind §19.11.
 - `corrupt_profile.py` (2026-12-08): per-corruption, per-group and per-severity E02-E00 profile behind §19.14.
+- `e14_shift_analysis.py` (2026-12-08): filter-shift correlation (§19.15) and E14 corruption comparisons behind §19.17.
