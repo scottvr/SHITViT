@@ -1,0 +1,42 @@
+=== job corrupt start 02:13:57Z
+cifar train 3f04bb596c34a28a
+cifar test 9f0797cda23af323
+=== exit 0 after 30s: python -u -c from shitvit.data import load_cifar100 as L, content_digest as D; [print('cifar', s, D(*L('/content/data', 
+=== exit 0 after 915s: curl -sSL --fail -o /content/c100c.tar https://zenodo.org/api/records/3555552/files/CIFAR-100-C.tar/content
+/content/c100c.tar: OK
+=== exit 0 after 15s: sh -c echo '11f0ed0f1191edbf9fa23466ae6021d3  /content/c100c.tar' | md5sum -c -
+=== exit 0 after 45s: tar xf /content/c100c.tar -C /content
+clean test set: 10000 images; same label order as CIFAR-100-C: True
+E00 s3: val top-1 reloaded 0.3152, recorded 0.3152
+E00 s4: val top-1 reloaded 0.3210, recorded 0.3210
+E00 s5: val top-1 reloaded 0.3150, recorded 0.3150
+E02 s3: val top-1 reloaded 0.3310, recorded 0.3310
+E02 s4: val top-1 reloaded 0.3344, recorded 0.3344
+E02 s5: val top-1 reloaded 0.3368, recorded 0.3370
+gaussian_noise E00s3:0.224 E00s4:0.215 E00s5:0.228 E02s3:0.172 E02s4:0.159 E02s5:0.171
+shot_noise E00s3:0.245 E00s4:0.239 E00s5:0.250 E02s3:0.203 E02s4:0.192 E02s5:0.204
+impulse_noise E00s3:0.202 E00s4:0.195 E00s5:0.207 E02s3:0.179 E02s4:0.171 E02s5:0.181
+defocus_blur E00s3:0.281 E00s4:0.277 E00s5:0.275 E02s3:0.261 E02s4:0.264 E02s5:0.260
+glass_blur E00s3:0.270 E00s4:0.258 E00s5:0.263 E02s3:0.193 E02s4:0.191 E02s5:0.187
+motion_blur E00s3:0.258 E00s4:0.253 E00s5:0.251 E02s3:0.231 E02s4:0.239 E02s5:0.239
+zoom_blur E00s3:0.269 E00s4:0.263 E00s5:0.265 E02s3:0.238 E02s4:0.246 E02s5:0.243
+snow E00s3:0.280 E00s4:0.273 E00s5:0.278 E02s3:0.260 E02s4:0.258 E02s5:0.262
+frost E00s3:0.279 E00s4:0.273 E00s5:0.278 E02s3:0.264 E02s4:0.260 E02s5:0.267
+fog E00s3:0.262 E00s4:0.255 E00s5:0.259 E02s3:0.274 E02s4:0.269 E02s5:0.270
+brightness E00s3:0.300 E00s4:0.296 E00s5:0.300 E02s3:0.313 E02s4:0.309 E02s5:0.314
+contrast E00s3:0.208 E00s4:0.212 E00s5:0.212 E02s3:0.226 E02s4:0.228 E02s5:0.231
+elastic_transform E00s3:0.283 E00s4:0.279 E00s5:0.281 E02s3:0.271 E02s4:0.272 E02s5:0.274
+pixelate E00s3:0.296 E00s4:0.291 E00s5:0.293 E02s3:0.304 E02s4:0.301 E02s5:0.309
+jpeg_compression E00s3:0.291 E00s4:0.291 E00s5:0.293 E02s3:0.308 E02s4:0.308 E02s5:0.307
+speckle_noise E00s3:0.241 E00s4:0.234 E00s5:0.244 E02s3:0.199 E02s4:0.187 E02s5:0.200
+gaussian_blur E00s3:0.267 E00s4:0.261 E00s5:0.259 E02s3:0.241 E02s4:0.245 E02s5:0.239
+spatter E00s3:0.278 E00s4:0.275 E00s5:0.280 E02s3:0.275 E02s4:0.273 E02s5:0.279
+saturate E00s3:0.224 E00s4:0.224 E00s5:0.228 E02s3:0.248 E02s4:0.245 E02s5:0.248
+RESULT {"variant": "E00", "seed": 3, "clean_top1": 0.319599986076355, "mean_corruption_top1": 0.2631599984069665}
+RESULT {"variant": "E00", "seed": 4, "clean_top1": 0.3176000118255615, "mean_corruption_top1": 0.25811199928323425}
+RESULT {"variant": "E00", "seed": 5, "clean_top1": 0.32019999623298645, "mean_corruption_top1": 0.2620160011450449}
+RESULT {"variant": "E02", "seed": 3, "clean_top1": 0.3352999985218048, "mean_corruption_top1": 0.2464893326163292}
+RESULT {"variant": "E02", "seed": 4, "clean_top1": 0.3301999866962433, "mean_corruption_top1": 0.24449866577982904}
+RESULT {"variant": "E02", "seed": 5, "clean_top1": 0.33079999685287476, "mean_corruption_top1": 0.24803866599996885}
+=== exit 0 after 450s: python -u -m shitvit.corrupt --models /content/models/**/model.pt --c-dir /content/CIFAR-100-C --data /content/data --ou
+EXIT=0

@@ -1060,3 +1060,57 @@ H8 (descriptive, not a decision): the per-corruption profile of E02 - E00, group
 digital (brightness, contrast, elastic, pixelate, JPEG). Expectation stated beforehand:
 derivative and Gabor filters amplify high-frequency noise, so E02 may lose ground on noise;
 standardised edge responses may help on contrast and fog.
+
+### 19.14 Corruption robustness: result (2026-12-08)
+
+`results/colab/2026-12-08-corrupt-t4`, 0.44 units. Every reloaded model reproduced its recorded
+validation top-1 (to within 0.0002), and the clean test labels are in the same order as
+CIFAR-100-C's. E02 - E00, paired over seeds 3-5 (`scripts/archive/corrupt_profile.py`):
+
+| | E00 | E02 - E00 (per seed) |
+|---|---:|---|
+| Clean test top-1 | 31.9 | **+1.30** (+1.57 +1.26 +1.06) |
+| Mean over 15 standard corruptions | 26.1 | **-1.48** (-1.67 -1.36 -1.40) |
+| Mean over the 4 extra corruptions | | -1.13 |
+
+**Against §19.13: the third row.** The corruption gain is 2.8 points below the clean gain, on
+every seed. Fixed filter evidence makes the fused model *more* fragile under corruption: H2 is
+not supported; the effect is the opposite.
+
+Severity makes it worse steadily: -0.2, -1.1, -1.6, -2.1, -2.4 points at severities 1-5.
+
+**H8, per-corruption profile** (mean over severities; every per-seed sign agrees):
+
+| Group | Corruption: E02 - E00 |
+|---|---|
+| Noise | Gaussian -5.5, shot -4.5, speckle -4.5, impulse -2.4 |
+| Blur | glass -7.3, zoom -2.3, Gaussian -2.1, motion -1.7, defocus -1.6 |
+| Weather | snow -1.7, frost -1.3, spatter -0.2, fog **+1.2** |
+| Digital | elastic -0.9, pixelate **+1.2**, brightness **+1.3**, JPEG **+1.6**, contrast **+1.8**, saturate **+2.2** |
+
+The profile has a simple reading, consistent with the expectation written in §19.13:
+
+- **Filters lose wherever a corruption changes the image's high-frequency content.** Derivative,
+  Laplacian and Gabor kernels amplify noise, and the response standardisation is fixed from
+  clean training images, so noisy inputs push the filter channels far outside what the model saw
+  in training. Glass blur, which shuffles neighbouring pixels, is the worst case (-7.3). Blur
+  removes the high frequencies the filters encode, and that also hurts.
+- **Filters gain on photometric corruptions** (contrast, brightness, saturation, fog, plus JPEG and
+  pixelation, which change colour and block structure more than fine noise). The zero-DC kernels
+  are invariant to brightness shifts and the standardised edge responses carry the same structure
+  at low contrast, so here the filter channels are *more* stable than raw RGB.
+- This is the same mechanism as the zero-padding artefact in §19.4: a fixed filter bank is
+  exquisitely sensitive to any input statistic it was not fitted on.
+
+**Caveats.** Three seeds of one pair of models (fused, 10% data, strong recipe); E03 (separate
+tokens) and E02r (random filters) were not evaluated, because their runs did not save weights.
+The strong recipe had colour jitter but no noise or blur augmentation, which is exactly where
+the filters fail; noise augmentation would likely shrink the gap, but would then test a
+different model.
+
+**Where the study stands.** H1: fused filter evidence gives about +1.5 points clean at 10% data
+under strong augmentation, below threshold. H4: separate tokens never beat fused. H3: random
+fixed filters give about 70% of the gain. H2: filters cost about 1.5 points mean corruption
+accuracy, with a clear and explainable profile (H8). The study's go/no-go verdict is **no-go**
+for heterogeneous filter tokens as proposed; the robustness profile is the most informative
+by-product.

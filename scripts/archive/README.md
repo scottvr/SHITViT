@@ -18,3 +18,4 @@ A trick not saved as a file: to check what a Colab job will run without a VM, pu
 `launch_common.py` containing `def launch(tag, s): print(tag); print(s)` next to a copy of the
 launcher and run it locally; it prints the generated shell script.
 - `strong_arm_check.py` (2026-12-08): strong-arm curves, last-5-eval paired diffs and per-example E02/E00 counts behind §19.11.
+- `corrupt_profile.py` (2026-12-08): per-corruption, per-group and per-severity E02-E00 profile behind §19.14.
