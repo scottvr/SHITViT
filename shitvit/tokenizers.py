@@ -313,18 +313,41 @@ class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
         return torch.cat([rgb, g], 1)
 
 
+class DivNorm(nn.Module):
+    """Each channel divided by its own per-image spatial mean (inputs are non-negative, post-ReLU)."""
+
+    def __init__(self, eps=1e-3):
+        super().__init__()
+        self.eps = eps
+
+    def forward(self, x):
+        return x / (x.mean((2, 3), keepdim=True) + self.eps)
+
+
 class ConvStemTokenizer(TokenizerBase):
     """E07c (§19.20): a learned nonlinear convolutional stem in the style of "Early Convolutions
     Help Transformers See Better" (Xiao et al., 2021), scaled to CIFAR: 3x3 convs with BatchNorm
     and ReLU, 3->48 (stride 1), 48->96 (stride 2), 96->192 (stride 2), then a 1x1 conv to D.
     Output grid 8x8 = 64 tokens, like E00. The comparator for E02e's fixed nonlinear stem."""
 
-    def __init__(self, dim=192, img_size=32, patch=4, widths=(48, 96, 192)):
+    def __init__(self, dim=192, img_size=32, patch=4, widths=(48, 96, 192), norm="bn"):
+        """norm (§19.22): "bn" BatchNorm (E07c); "none" no normalisation (E07c0); "in" InstanceNorm
+        with affine (E07ci); "div" no BatchNorm, and after every ReLU each channel is divided by
+        its own per-image spatial mean (divisive normalisation, E07cn; the E02en idea)."""
         super().__init__(dim, img_size, patch, ["rgb"])
-        assert patch == 4
+        assert patch == 4 and norm in ("bn", "none", "in", "div")
+        self.norm = norm
         layers, c = [], 3
         for w, st in zip(widths, (1, 2, 2)):
-            layers += [nn.Conv2d(c, w, 3, st, 1, bias=False), nn.BatchNorm2d(w), nn.ReLU(inplace=True)]
+            if norm == "bn":
+                layers += [nn.Conv2d(c, w, 3, st, 1, bias=False), nn.BatchNorm2d(w), nn.ReLU(inplace=True)]
+            elif norm == "in":
+                layers += [nn.Conv2d(c, w, 3, st, 1, bias=False), nn.InstanceNorm2d(w, affine=True),
+                           nn.ReLU(inplace=True)]
+            else:
+                layers += [nn.Conv2d(c, w, 3, st, 1), nn.ReLU(inplace=True)]
+                if norm == "div":
+                    layers.append(DivNorm())
             c = w
         layers.append(nn.Conv2d(c, dim, 1))
         self.stem = nn.Sequential(*layers)

@@ -44,6 +44,10 @@ VARIANTS = {
     "E02en": "E02e with each patch's energy divided by the image's mean energy, per kernel",
     "E02e14": "E02e patch tokens plus E14's 9 global tokens",
     "E07c": "RGB through a learned 3-layer conv stem (Early Convolutions style), 64 tokens",
+    # added 2026-12-09 (SHITViT.md §19.22): normalisation inside the learned stem
+    "E07c0": "E07c without BatchNorm (conv + bias + ReLU)",
+    "E07ci": "E07c with InstanceNorm (affine) in place of BatchNorm",
+    "E07cn": "E07c without BatchNorm, each post-ReLU channel divided by its per-image mean",
 }
 
 
@@ -102,6 +106,9 @@ def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_see
         return GlobalFeatureTokenizer(fixed(), dim, img_size, patch, patch_stats=True)
     if variant == "E07c":
         return ConvStemTokenizer(dim, img_size, patch)
+    if variant in ("E07c0", "E07ci", "E07cn"):
+        return ConvStemTokenizer(dim, img_size, patch, norm={"E07c0": "none", "E07ci": "in",
+                                                            "E07cn": "div"}[variant])
     raise KeyError(f"unknown variant {variant}; known: {', '.join(VARIANTS)}")
 
 

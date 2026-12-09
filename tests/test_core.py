@@ -126,7 +126,7 @@ EXPECTED_N = {"E00": 64, "E01": 64, "E02": 64, "E03": 256, "E04": 256, "E05": 25
               "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256,
               "E00o": 64, "E02r": 64, "E02t": 64, "E14": 73, "E14r": 73, "E14g": 73,
               "E02e": 64, "E14m": 73, "E02er": 64, "E02et": 64, "E02en": 64, "E02e14": 73,
-              "E07c": 64}
+              "E07c": 64, "E07c0": 64, "E07ci": 64, "E07cn": 64}
 
 
 @pytest.mark.parametrize("variant", list(VARIANTS))
@@ -293,3 +293,16 @@ def test_swap2_modes_agree_on_identical_inputs():
         y = m(x.float() / 255).argmax(1)
         assert top1(m, x, x, y, dev, "r") == 1.0, v
         assert top1(m, x, x, y, dev, "rel") == 1.0, v
+
+
+def test_stemrel_identity_on_clean():
+    from shitvit.stemrel import top1
+    from shitvit.variants import build
+    torch.manual_seed(0)
+    x = torch.randint(0, 256, (16, 3, 32, 32), dtype=torch.uint8)
+    dev = torch.device("cpu")
+    for v in ("E07c", "E07c0", "E07ci", "E07cn"):
+        m = build(v, 0).eval()
+        y = m(x.float() / 255).argmax(1)
+        assert top1(m, x, x, y, dev, False) == 1.0, v
+        assert top1(m, x, x, y, dev, True) == 1.0, v

@@ -1578,3 +1578,37 @@ model relies on its evidence; drops are from clean):
    the fixed energy stem, its corruption fragility comes mostly from shifts in overall feature
    level, which per-image divisive normalisation removes. Whether the same holds for a learned
    stem (E07c) is untested; §19.22 tests it.
+
+### 19.22 Normalisation inside a learned conv stem (written before it ran)
+
+Under the owner's standing approval (§19.20). E07c, the learned conv stem, is the best clean model
+and the most fragile (§19.21). Two explanations: (a) its BatchNorm uses running statistics from
+clean training images, a known source of corruption fragility; (b) corruption shifts the overall
+level of its features, as for E02e, which divisive normalisation removed in E02en.
+
+**Variants** (same 3-layer stem, 64 tokens):
+
+| ID | Stem normalisation |
+|---|---|
+| E07c0 | none (conv with bias, ReLU) |
+| E07ci | InstanceNorm with affine parameters in place of BatchNorm (the standard comparator) |
+| E07cn | no BatchNorm; after every ReLU, each channel divided by its own per-image spatial mean (eps 1e-3). The division sits after each ReLU, not only at the end, because with normalisation layers in between a level shift is no longer a pure rescaling |
+
+Runs: weak recipe seeds 0-2 and strong recipe seeds 3-5 (weights saved, CIFAR-100-C), as before.
+No-training check (`shitvit/stemrel.py`) on the saved E07c models and the new E07c0 models:
+rescale each channel of the last feature map (before the 1x1 conv) of a corrupted image to the
+clean image's per-image mean ("Arel"), and report the share of the noise-and-blur drop recovered.
+`jobs/launch_stemnorm.py`, about 2 units.
+
+**Readings** (strong recipe, seeds 3-5, test set and CIFAR-100-C; "beyond clean" against E00):
+
+| Result | Reading |
+|---|---|
+| E07c0 beyond clean at least 2 points better than E07c's -5.0 | BatchNorm's frozen statistics are a large part of E07c's fragility |
+| E07cn beyond clean ≥ -1 and clean within 1.5 points of E07c | Divisive normalisation carries over to a learned stem: most of E07c's accuracy and E00-level robustness together |
+| E07cn beyond clean ≤ -3 | It does not carry over |
+| E07ci within 1 point of E07cn on both clean and beyond clean | The result is "use instance normalisation"; divisive normalisation adds nothing over it |
+| stemrel: Arel recovers ≥ 75% of E07c's noise-and-blur drop | E07c's fragility is mostly a channel-level shift, as for E02e |
+| stemrel: Arel recovers < 25% | E07c's fragility is not a level shift |
+
+Weak-recipe accuracy is reported alongside, paired as usual.
