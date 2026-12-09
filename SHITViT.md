@@ -1535,7 +1535,8 @@ model relies on its evidence; drops are from clean):
 - **E07c vs E02e: E07c ≥ E02e - 1, so E02e's gain is the generic nonlinear-stem effect.** A learned
   3-layer conv stem beats E02e by 1.3 (weak) and 3.6 (strong), and E00 by 7.0 and 8.0 (+8.1 on the
   test set). This reproduces Early Convolutions (2021) at CIFAR scale; it is the best clean model
-  of the study by a wide margin. It is also the most fragile (-5.0 beyond clean, -10.6 on noise),
+  of the study by a wide margin under the strong recipe (under the weak recipe it is level with
+  E02e14). It is also the most fragile (-5.0 beyond clean, -10.6 on noise),
   though its large clean gain still leaves it above E00 under corruption (29.2).
 - **E02er vs E02e: ≥ 1 below (-4.6 weak, -4.4 strong), so the analytical filters matter** for the
   energy form. Random-filter energy gives almost nothing, and is not fragile either.
@@ -1544,11 +1545,12 @@ model relies on its evidence; drops are from clean):
 - **Reliance and damage: the "D/R less than half" row applies.** E14 relies on its evidence nearly
   as much as E02e does (R 24 against 28, not less than half), so candidate 1 is out. The same
   corruption does far less damage per unit of reliance in E14 (D/R 0.21 against 0.51).
-- **Crel vs C for E02e: recovers 75% (the threshold exactly): the damage is mostly the overall
-  energy level** (candidate 3). Rescaling the corrupted energy back to the clean image's level
+- **Crel vs C for E02e: recovers 75.2% (drop 14.56 -> 3.62; threshold 75%): the damage is mostly
+  the overall energy level** (candidate 3), by a margin of 0.2 points. Rescaling the corrupted energy back to the clean image's level
   removes three quarters of the damage, for E02e, E02e14 and (70%) E14.
 - **E02en: the first row applies. Relative energy gives E02e's accuracy and robustness together.**
-  Beyond clean -0.09 (all seeds within 0.4 of zero), clean test +5.0 over E00 (1.0 above E02e), and
+  Beyond clean -0.09 (all seeds within 0.4 of zero), clean test +5.0 over E00 (1.04 above E02e:
+  the row asked for "within 1 point"; its intent, no loss of accuracy, is met, its letter is not), and
   the **best mean corruption accuracy of any model, 31.0**: 4.9 above E00, 1.9 above E07c, and 2.2
   above E14. Its D/R (0.18) matches E14's. Caveat: under the weak recipe E02en is 1.7 below E02e on
   validation (strong: 0.9 above), so its clean advantage depends on the recipe.
@@ -1557,18 +1559,22 @@ model relies on its evidence; drops are from clean):
 
 **What this says:**
 
-1. **The robustness puzzle is solved, in the sense tested.** The energy statistic breaks under
-   noise and blur because the overall energy level moves. E14 tolerates this because a global
-   token's projection sees each filter's whole map and can weigh regions against each other.
-   E02en removes the level explicitly, by dividing each patch's energy by the image's mean.
+1. **For fused energy, the robustness puzzle is solved in the sense tested.** The energy
+   statistic breaks under noise and blur mostly because the overall energy level moves. E02en removes the level explicitly, by dividing each patch's energy by the image's mean.
    This is **divisive normalisation**, a classic model of V1 gain control (Heeger, 1992;
    Carandini and Heeger, 2012, from memory: check before citing) and the local response
    normalisation of early CNNs. Here it buys full robustness for no clean cost under the strong
-   recipe.
-2. **The best clean model is the plain learned conv stem (E07c),** which is fragile. The best
+   recipe. This holds for the fused form. Why E14 tolerates the level shift better was not
+   separated: the "D/R less than half" row reads "candidates 2 or 3", and E14's own Crel recovery
+   (70%) shows the level shift damages it too, only less. That its global projection weighs
+   regions against each other is a candidate, not a finding.
+2. **Under the strong recipe, the best clean model is the plain learned conv stem (E07c),** which
+   is fragile. Under the weak recipe, which §19.20 made primary for clean accuracy, E02e14 (29.60)
+   and E07c (29.29) are level. The best
    model under corruption is E02en. The clear next question is whether the same divisive
    normalisation, applied to E07c's learned features, gives both.
 3. The original hypothesis (heterogeneous tokens) stays a no-go. What survives is a different
-   and more specific finding: fixed or learned nonlinear stems help small-data ViTs a lot, and
-   their corruption fragility comes from shifts in overall feature level, which per-image
-   divisive normalisation removes.
+   and more specific finding: fixed or learned nonlinear stems help small-data ViTs a lot. For
+   the fixed energy stem, its corruption fragility comes mostly from shifts in overall feature
+   level, which per-image divisive normalisation removes. Whether the same holds for a learned
+   stem (E07c) is untested; §19.22 tests it.
