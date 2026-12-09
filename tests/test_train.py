@@ -30,7 +30,7 @@ def test_splits_nested_stratified_disjoint():
 
 @pytest.mark.parametrize("mode", ["reflect", "zero"])
 def test_augment_crop_flip_geometry(mode):
-    x = torch.rand(64, 3, 32, 32)
+    x = torch.rand(64, 3, 32, 32) + 0.01     # strictly positive: an exact 0 would read as black border
     g = torch.Generator().manual_seed(0)
     out = augment(x, g, pad_mode=mode)
     assert out.shape == x.shape
