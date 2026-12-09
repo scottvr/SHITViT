@@ -1211,7 +1211,7 @@ counterexample. It moves the filter channels' spread far more than RGB's (|log S
 against 0.35, because standardised edge responses scale with contrast), yet E02 does *better*
 there (+0.5 beyond clean). Noise moves channel spreads only modestly (excess 0.07-0.12) yet
 costs E02 the most (-3.7 to -6.8). So E02's fragility is not about the scale of its filter
-inputs. A better candidate, untested: per-patch filter tokens carry fine spatial structure
+inputs. A better candidate, untested here (tested in §19.18-19.19): per-patch filter tokens carry fine spatial structure
 that noise and blur destroy, and that the model came to rely on.
 
 **§19.16, E14: the first row of the pre-registered table applies.** Paired differences at 10%
@@ -1282,7 +1282,7 @@ accuracy, just under and well under the bar. Under corruption it is +4.2.
 - E14r was not run under the strong recipe or through corruption.
 - E14 has about 5x E02's tokenizer parameters; E14g rules out parameter count as the
   explanation only for the tokens-of-RGB version.
-- **Next, if pursued:** E02e and E14m first (about 1 unit), to find out whether the gain comes
+- **Next, if pursued** (done: see §19.19)**:** E02e and E14m first (about 1 unit), to find out whether the gain comes
   from the energy statistic or from the global, feature-axis token form.
 
 ### 19.18 E02e, E14m and the fine-detail test (owner approved 2026-12-09; written before it ran)
@@ -1343,9 +1343,9 @@ strong-recipe accuracy differences under about 1 point may not resolve.
 
 `results/colab/2026-12-09-ctrl14-t4`, 2.10 units (estimate 1.7). All 18 steps exited 0. Every
 reloaded model reproduced its recorded validation top-1. In the swap test, condition A and the
-clean condition reproduced the earlier `corrupt.json` figures exactly. CIFAR-100-C images matched
-their clean originals pixel for pixel in the sense checked (mean per-image correlation 0.999,
-against 0.04 for a shuffled pairing). Analysis: `scripts/archive/ctrl14_analysis.py`.
+clean condition reproduced the earlier `corrupt.json` figures exactly. CIFAR-100-C images line up with
+their clean originals: checked on brightness severity 1 only, mean per-image pixel correlation
+0.999 against 0.04 for a shuffled pairing. Analysis: `scripts/archive/ctrl14_analysis.py`.
 
 **Accuracy, 10% data, validation top-1, paired by seed:**
 
@@ -1364,13 +1364,14 @@ against 0.04 for a shuffled pairing). Analysis: `scripts/archive/ctrl14_analysis
 
 **Test set and CIFAR-100-C (strong, seeds 3-5), against E00:**
 
-| | Clean test | Clean gain | Corruption gain | Beyond clean (per seed) |
-|---|---:|---:|---:|---|
-| E02 | 33.21 | +1.30 | -1.48 | -2.77 (-3.24 -2.62 -2.46) |
-| **E02e** | **35.90** | **+3.98** | -0.10 | **-4.08** (-4.02 -4.05 -4.18) |
-| E14 | 34.65 | +2.73 | +2.75 | +0.02 |
-| E14m | 31.93 | +0.02 | +0.25 | +0.23 |
-| E14r | 31.83 | -0.08 | +0.60 | +0.68 |
+| | Clean test | Mean corruption top-1 | Clean gain | Corruption gain | Beyond clean (per seed) |
+|---|---:|---:|---:|---:|---|
+| E00 | 31.91 | 26.11 | | | |
+| E02 | 33.21 | 24.63 | +1.30 | -1.48 | -2.77 (-3.24 -2.62 -2.46) |
+| **E02e** | **35.90** | 26.01 | **+3.98** | -0.10 | **-4.08** (-4.02 -4.05 -4.18) |
+| E14 | 34.65 | **28.86** | +2.73 | +2.75 | +0.02 |
+| E14m | 31.93 | 26.36 | +0.02 | +0.25 | +0.23 |
+| E14r | 31.83 | 26.71 | -0.08 | +0.60 | +0.68 |
 
 Beyond clean by group, E02e: noise -7.6, blur -6.4, weather -2.4, digital -0.5 (E02: -5.5, -4.3,
 -1.8, -0.1; E14: +0.8, -0.5, -0.5, +0.4).
@@ -1395,8 +1396,10 @@ On clean images with the within-patch detail removed (d0), E02 falls from 33.2 t
 - **E14m vs E14: the energy statistic carries the gain.** Without mean |response|, E14m equals
   E00 under both recipes. The mean of the filter responses adds nothing.
 - **Robustness: E02e ≤ -2, so fusing filter evidence into patch tokens is fragile even without
-  per-pixel detail.** E02e is more fragile than E02 (-4.1 against -2.8), on every seed. Its large
-  clean gain disappears under corruption (mean corruption accuracy equal to E00's).
+  per-pixel detail.** E02e loses more of its gain than E02 does (-4.1 against -2.8 beyond clean, on
+  every seed), but its clean gain is larger, so on corrupted images it ends level with E00 (26.0
+  against 26.1) and above E02 (24.6). E14 (28.9) is the only variant that is better than E00 under
+  corruption.
 - **Swap test: every row that predicts the fine-detail explanation holds,** for noise and blur.
   With clean filters, E02 barely notices noisy or blurred RGB (B within about 1 point of clean, far
   above E00 on the corrupted images), so the damage enters through the filter path. Corrupting the
@@ -1404,29 +1407,42 @@ On clean images with the within-patch detail removed (d0), E02 falls from 33.2 t
   within-patch detail carries all of it (Cd/C 1.00-1.09) and the patch means none (Cm/C 0.00-0.05).
   On clean images E02 relies heavily on that detail: removing it costs 23 points. For weather and
   digital corruptions the split is mixed (Cm/C about 0.4-0.5).
+- **The two fragility results fit together.** Mean |response| per patch is not the patch mean: it
+  is a summary of the same within-patch detail. So the explanation holds for where the damage
+  enters E02, but pooling that detail into an energy statistic (E02e) does not cure it.
 
 **What this says:**
 
 - **The useful evidence is local high-frequency energy,** fed in as a nonlinear statistic (mean
-  |response| per patch). Linear filter responses (E02) give a third of E02e's gain at 10% data,
-  and their mean alone (E14m) gives nothing.
+  |response| per patch). Linear filter responses (E02) give 39-45% of E02e's validation gain at 10%
+  data (a third on the test set), and their mean alone (E14m) gives nothing.
 - **E02e is the best clean-accuracy variant of the study** and the cheapest filter tokenizer
-  (25.2k parameters, 64 tokens). It beats E02, the strongest earlier control, by 3.1 (weak) and
-  2.7 (strong), past §15's 2-point bar under both recipes. Against E00 it is +5.7 and +4.4, and
-  +4.0 on the official test set. That is a result for a fixed nonlinear feature fused per patch,
-  close to first-order scattering coefficients, not for heterogeneous tokens.
+  (25.2k parameters, 64 tokens): +5.7 (weak) and +4.4 (strong) over E00, +4.0 on the official test
+  set. It beats E02 by more than §15's 2 points under both recipes, but not the strongest earlier
+  control, E14 (+1.1 and +1.8). It is not a novel architecture: a fixed convolution, an absolute
+  value and a 4x4 average pool, concatenated into the patch embedding, which is a one-layer
+  nonlinear convolutional stem close to first-order scattering coefficients. The study has no
+  learned nonlinear stem baseline (E02t was a trainable *linear* bank), so part of the +5.7 may
+  only say that E00 lacks a nonlinear stem; the Early Convolutions caveat (§19.13) applies even
+  more strongly here. Discriminating controls, not run: a small trainable conv, nonlinearity and
+  pool stem at 64 tokens, and E02e with the random bank.
 - **The same numbers placed in 9 global tokens (E14) are robust; fused into every patch (E02e)
   they are fragile.** E14 gives up about 1.3 clean points for full robustness. Why identical
-  evidence behaves so differently by location is not explained here. Candidates: E14 relies on
-  the energy less (smaller gain), or attention limits how far 9 shifted tokens can move the
-  representation, while a shift in every patch token moves all of it. A swap test on E14 (clean
-  RGB with corrupted global tokens, and the reverse) would separate them.
+  evidence behaves so differently by location is not explained here. Candidates: (1) E14 relies on
+  the energy less (smaller gain); (2) attention limits how far 9 shifted tokens can move the
+  representation, while a shift in every patch token moves all of it; (3) a global token's
+  projection sees a filter's whole 8x8 map, so it can encode each region's energy relative to the
+  rest of the image, which a roughly uniform rise in energy (noise) leaves largely intact, while a
+  patch token sees only its own absolute level. A swap test on the saved E14 weights (clean RGB
+  with corrupted global tokens, and the reverse; no training, about 0.4 units with the download)
+  would separate (1) from (2) and (3).
 - **Noise and blur break filter evidence through high-frequency content,** both the per-pixel
   detail (E02) and the energy statistic (E02e). Neither model saw noise or blur in training, so
   noise and blur augmentation would likely shrink the fragility; that would be a different model.
 - E14r under the strong recipe adds nothing over E00 (-0.5), so H3 holds for the feature-axis
   form under both recipes.
 
-**Caveats:** three seeds per arm, one split, one fixed design of each variant. The swap mixes
+**Caveats:** three seeds per arm, one split, one fixed design of each variant. E02e and E14m
+were not run at 100% data. The swap mixes
 inputs never seen in training, so its magnitudes are approximate. Test-set and corruption figures
 come from the strong-recipe seeds 3-5 only.
