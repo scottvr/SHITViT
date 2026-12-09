@@ -1088,19 +1088,36 @@ Severity makes it worse steadily: -0.2, -1.1, -1.6, -2.1, -2.4 points at severit
 | Weather | snow -1.7, frost -1.3, spatter -0.2, fog **+1.2** |
 | Digital | elastic -0.9, pixelate **+1.2**, brightness **+1.3**, JPEG **+1.6**, contrast **+1.8**, saturate **+2.2** |
 
-The profile has a simple reading, consistent with the expectation written in §19.13:
+**Measured against the clean gain** (corruption difference minus clean difference, per seed;
+the measure §19.13 defined; added after review the same day, the first draft of this section
+compared raw differences only and overstated the photometric gains):
 
-- **Filters lose wherever a corruption changes the image's high-frequency content.** Derivative,
-  Laplacian and Gabor kernels amplify noise, and the response standardisation is fixed from
-  clean training images, so noisy inputs push the filter channels far outside what the model saw
-  in training. Glass blur, which shuffles neighbouring pixels, is the worst case (-7.3). Blur
-  removes the high frequencies the filters encode, and that also hurts.
-- **Filters gain on photometric corruptions** (contrast, brightness, saturation, fog, plus JPEG and
-  pixelation, which change colour and block structure more than fine noise). The zero-DC kernels
-  are invariant to brightness shifts and the standardised edge responses carry the same structure
-  at low contrast, so here the filter channels are *more* stable than raw RGB.
-- This is the same mechanism as the zero-padding artefact in §19.4: a fixed filter bank is
-  exquisitely sensitive to any input statistic it was not fitted on.
+| Corruption | Beyond clean gain (per seed) |
+|---|---|
+| saturate | +0.87 (+0.83 +0.86 +0.93) |
+| contrast | +0.51 (+0.23 +0.43 +0.86) |
+| JPEG | +0.31 (+0.09 +0.46 +0.40) |
+| brightness, fog, pixelate | +0.03, -0.10, -0.15 (mixed signs) |
+| elastic, spatter, frost, snow | -2.2, -1.5, -2.6, -3.0 |
+| blur (defocus, motion, Gaussian, zoom) | -2.9, -3.0, -3.4, -3.6 |
+| glass blur | -8.6 |
+| noise (impulse, speckle, shot, Gaussian) | -3.7, -5.8, -5.8, -6.8 |
+
+What the profile shows:
+
+- **On photometric corruptions E02 keeps its clean advantage, and little more.** Only saturation
+  and contrast add to it (+0.9 and +0.5, every seed positive); brightness, fog and pixelation do
+  not. The expectation written in §19.13 was half right: contrast yes, though small; fog no.
+- **On anything that changes fine spatial structure E02 loses its advantage and more:** noise
+  (-3.7 to -6.8 beyond clean), blur (-2.9 to -3.6), weather with texture (snow, frost) and glass
+  blur (-8.6, the worst; it shuffles neighbouring pixels).
+- **A likely explanation, not tested here:** derivative, Laplacian and Gabor kernels amplify high
+  frequencies, and the response standardisation is fixed from clean training images, so noisy
+  or blurred inputs move the filter channels outside what the model saw in training. Zero-DC
+  kernels are insensitive to brightness and colour changes, which fits the photometric rows. This
+  is the same kind of sensitivity as the zero-padding artefact in §19.4, by analogy only.
+  Measuring the filter-channel shift on CIFAR-100-C directly (the §19.4 outlier and SD script,
+  run on the corrupted images; about 0.3 units) would test it.
 
 **Caveats.** Three seeds of one pair of models (fused, 10% data, strong recipe); E03 (separate
 tokens) and E02r (random filters) were not evaluated, because their runs did not save weights.
@@ -1114,3 +1131,8 @@ fixed filters give about 70% of the gain. H2: filters cost about 1.5 points mean
 accuracy, with a clear and explainable profile (H8). The study's go/no-go verdict is **no-go**
 for heterogeneous filter tokens as proposed; the robustness profile is the most informative
 by-product.
+
+**Scope of the no-go.** It covers local analytical-filter tokens (fused per patch or separate
+per group) on CIFAR-100 from scratch. Not tested: the identity and mask ablations (H5-H7, E06,
+E08), the orthogonal feature-axis tokens of §16 (E14/E15), which §16 asks to keep even if E03
+fails, learned or pretrained evidence (E10-E12), and different sensors or modalities.
