@@ -1136,6 +1136,7 @@ by-product.
 per group) on CIFAR-100 from scratch. Not tested: the identity and mask ablations (H5-H7, E06,
 E08), the orthogonal feature-axis tokens of §16 (E14/E15), which §16 asks to keep even if E03
 fails, learned or pretrained evidence (E10-E12), and different sensors or modalities.
+(Update: §16's feature-axis tokens were then tested as E14; see §19.17.)
 
 ### 19.15 Does the filter-channel shift explain the robustness profile? (written before it ran)
 
@@ -1201,7 +1202,9 @@ tokenizer parameters).
 completed. Every reloaded model reproduced its recorded validation top-1. CIFAR-100-C matched
 Zenodo's md5. Analysis: `scripts/archive/e14_shift_analysis.py`, `scripts/paired.py`.
 
-**§19.15, filter shift: not supported (ρ = -0.21, on the boundary of "partly").** Spearman
+**§19.15, filter shift: "partly" by the rule as written, by 0.01 (ρ = -0.21).** (Corrected the
+same day: the first draft and its commit message said "not supported", which the pre-registered
+rule does not say.) With 19 corruptions a ρ of -0.21 cannot be told apart from zero. Spearman
 correlation between excess filter SD shift and E02's corruption gain beyond clean is -0.21 over
 19 corruptions; with the beyond-6-SD fraction instead, -0.37. Contrast is the clearest
 counterexample. It moves the filter channels' spread far more than RGB's (|log SD ratio| 0.92
@@ -1238,21 +1241,34 @@ seed.
 
 **What this says:**
 
-- **The same nine filters help much more as nine whole-image tokens than fused into every
-  patch**: about double E02's gain at 10% data under the weak recipe, and well above it under the
-  strong recipe. E14 also costs about what E00 costs: 73 tokens, against E03's 256.
+- **This E14 design beats E02,** with about double E02's gain at 10% data under the weak recipe
+  and above it under the strong recipe, at about E00's cost (73 tokens, against E03's 256). It is
+  not a clean "same evidence, different token axis" contrast: E14 differs from E02 in four ways
+  at once. It adds an energy statistic (mean |response|), which E02, a linear projection of
+  linear filter responses, never had. It also pools, places the evidence in global tokens, and
+  uses a separate projection per filter. The energy statistic is the strongest suspect, and
+  E14g (linear RGB) does not control for it. Clean controls exist, because an 8x8 pool cell is
+  exactly one 4x4 patch: **E02e**, fusing each patch's mean and mean |response| per filter into
+  its token (the same evidence, fused), and **E14m**, E14 with the mean only.
 - **The analytical filters matter here** (E14 - E14r +3.6), unlike fused tokens, where random
   filters gave about 70% of the gain. H3 holds for the feature-axis form.
 - **It is not the extra tokens or parameters.** E14g has the same 9 global tokens with more
   tokenizer parameters (357k against 247k) and is at or below E00 everywhere.
 - **The benefit is a low-data one.** At 100% data E14 is level with E00 and below E02.
-- **Robustness:** pooling a filter map over 4x4 cells averages out pixel noise, and the mean
+- **Robustness:** E14 is as robust as E00 (its corruption gain equals its clean gain), and far
+  more robust than E02. It is not more robust than the baseline. Pooling a filter map over 4x4
+  cells averages out pixel noise, and the mean
   |response| statistic is a texture-energy summary that survives blur better than per-pixel
   responses. That is a reasonable explanation, not a tested one.
 - Prior art to check before claiming anything: E14's global tokens are close to classic pooled
   filter-energy descriptors, for example GIST (Oliva and Torralba, 2001: Gabor energies pooled
-  on a coarse grid), here fed to a ViT as tokens next to the patches. This reference is from
-  memory and not yet checked.
+  on a coarse grid), here fed to a ViT as tokens next to the patches. A cell's mean |Gabor
+  response| is also essentially a first-order scattering coefficient (modulus of a wavelet
+  response, then local averaging; Mallat, Bruna), so §19.1's scattering reference already covers
+  the *feature*; what would be new is only the tokenization. Both references are from memory.
+- **Pairing checked:** `train.py`, `data.py`, `model.py` and `kernels.py` differ between the
+  Stage 1 screen commits (594b030, 33fe0a2) and this run's (d566a7b) only by the strong-recipe
+  and weight-saving additions, so the weak-recipe E14 runs pair properly with Stage 1.
 
 **Against §15's threshold:** E14 beats E00 by well over 2 points at 10% data under both recipes.
 Against the strongest relevant control, E02, it is +1.97 (weak) and +0.95 (strong) on clean
@@ -1266,3 +1282,5 @@ accuracy, just under and well under the bar. Under corruption it is +4.2.
 - E14r was not run under the strong recipe or through corruption.
 - E14 has about 5x E02's tokenizer parameters; E14g rules out parameter count as the
   explanation only for the tokens-of-RGB version.
+- **Next, if pursued:** E02e and E14m first (about 1 unit), to find out whether the gain comes
+  from the energy statistic or from the global, feature-axis token form.
