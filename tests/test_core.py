@@ -124,7 +124,8 @@ def test_patchify_order():
 
 EXPECTED_N = {"E00": 64, "E01": 64, "E02": 64, "E03": 256, "E04": 256, "E05": 256, "E06": 256,
               "E06s": 256, "E06t": 256, "E07": 256, "E08": 640, "E09": 256,
-              "E00o": 64, "E02r": 64, "E02t": 64, "E14": 73, "E14r": 73, "E14g": 73}
+              "E00o": 64, "E02r": 64, "E02t": 64, "E14": 73, "E14r": 73, "E14g": 73,
+              "E02e": 64, "E14m": 73}
 
 
 @pytest.mark.parametrize("variant", list(VARIANTS))
@@ -236,3 +237,44 @@ def test_overlap_tokenizer_receptive_field():
         return not torch.allclose(tok(y)[0, 9], base)
     assert changed(1, 1) and changed(10, 10) and changed(5, 1)
     assert not changed(0, 5) and not changed(11, 5) and not changed(5, 11)
+
+
+def test_e02e_stats_match_e14_cells():
+    """E02e fuses exactly E14's per-cell evidence: an 8x8 pool cell of a 32x32 map is one 4x4 patch."""
+    from shitvit.variants import build
+    torch.manual_seed(0)
+    x = torch.rand(2, 3, 32, 32)
+    e02e, e14 = build("E02e", 0).tokenizer, build("E14", 0).tokenizer
+    e02e.fit(x)
+    e14.fit(x)
+    r = e14.bank(x)
+    want = torch.cat([F.adaptive_avg_pool2d(r, 8).flatten(2),
+                      F.adaptive_avg_pool2d(r.abs(), 8).flatten(2)], 1).transpose(1, 2)
+    assert torch.allclose(e02e.patch_stats(e02e.bank(x)), want, atol=1e-6)
+    assert e02e.proj.in_features == 48 + 18
+    assert build("E14m", 0).tokenizer.g_weight.shape[1] == 64
+
+
+def test_fused_embed_swap_equals_forward():
+    from shitvit.variants import build
+    torch.manual_seed(0)
+    x = torch.rand(2, 3, 32, 32)
+    for v in ("E02", "E02e"):
+        t = build(v, 0).tokenizer
+        t.fit(x)
+        assert torch.equal(t.embed(x, x), t(x))
+
+
+def test_swap_modes_agree_on_identical_inputs():
+    """shitvit.swap: with the same image on both sides every mode reproduces the plain forward."""
+    from shitvit.swap import top1
+    from shitvit.variants import build
+    torch.manual_seed(0)
+    m = build("E02", 0).eval()
+    x = torch.randint(0, 256, (16, 3, 32, 32), dtype=torch.uint8)
+    m.tokenizer.fit(x.float() / 255)
+    y = m(x.float() / 255).argmax(1)          # labels = the model's own predictions
+    dev = torch.device("cpu")
+    for mode in ("r", "m", "d"):
+        assert top1(m, x, x, y, dev, mode) == 1.0
+    assert top1(m, x, x.flip(0), y, dev, "r") < 1.0

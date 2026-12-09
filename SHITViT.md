@@ -1284,3 +1284,57 @@ accuracy, just under and well under the bar. Under corruption it is +4.2.
   explanation only for the tokens-of-RGB version.
 - **Next, if pursued:** E02e and E14m first (about 1 unit), to find out whether the gain comes
   from the energy statistic or from the global, feature-axis token form.
+
+### 19.18 E02e, E14m and the fine-detail test (owner approved 2026-12-09; written before it ran)
+
+Two controls separate what E14 adds (§19.17), and a third test checks the untested explanation
+for E02's fragility: per-patch filter tokens carry fine spatial structure that noise and blur
+destroy and the model relied on.
+
+**New variants** (64 and 73 tokens, about E00's cost):
+- **E02e**: each patch token is one Linear(66, D) of the RGB patch (48 values) plus that patch's
+  9 filter means and 9 mean |response|. These 18 values are exactly E14's 8x8 cell statistics
+  (unit-tested), so E02e is E14's evidence fused per patch, with no per-pixel filter detail.
+  Tokenizer 25.2k parameters.
+- **E14m**: E14 with the mean only in each global token (no mean |response|). 136.1k parameters.
+
+**Runs** (`jobs/launch_ctrl14.py`, one T4 session, about 1.7 units): weak recipe, seeds 0-2, 10%
+data, 2,500 steps, E02e and E14m (pairs with Stage 1 and §19.17). Strong recipe, seeds 3-5, 10%
+data, 10,530 steps, with saved weights: E02e, E14m, and E14r (E14r closes a §19.17 caveat).
+Corruption evaluation of those nine models, paired with the existing E00, E02 and E14 results.
+`train.py`, `data.py`, `model.py` and `kernels.py` are unchanged since d566a7b.
+
+**Channel-swap test** (`shitvit/swap.py`, no training, saved E02 models seeds 3-5). A CIFAR-100-C
+image is a corrupted copy of the same-index test image (checked at the pixel level before use),
+so E02 can take RGB from one copy and filter responses from the other. The filter maps split
+exactly into patch means m and within-patch detail d. Conditions: A (RGB and filters corrupted,
+the ordinary case), B (RGB corrupted, filters clean), C (RGB clean, filters corrupted), Cm
+(only m corrupted), Cd (only d corrupted), and on clean images "d0" (d set to zero). Mixed inputs
+never occur in training, so this locates where damage enters; magnitudes are approximate.
+Groups: noise (gaussian, shot, impulse, speckle), blur (defocus, glass, motion, zoom, gaussian).
+
+**Readings, fixed now.** Three seeds resolved E14 - E02 at about 2 points under the weak recipe
+but only about 1 under the strong one, so the **weak recipe is the primary accuracy contrast**;
+strong-recipe accuracy differences under about 1 point may not resolve.
+
+| Contrast (weak, 10%, paired) | Result | Reading |
+|---|---|---|
+| E02e vs E14 | within 1 point, both ≥ 1 above E02 | The gain is the per-patch filter statistics, not the global token form: a feature finding |
+| | E14 ahead by ≥ 1, E02e ≤ E02 + 0.5 | The feature-axis token form matters: a tokenization finding |
+| | anything else | In between; report as such |
+| E14m vs E14 | within 1 point | The energy statistic is not needed |
+| | E14m ≥ 1 below E14 | The energy statistic carries much of the gain |
+
+| Robustness (strong, seeds 3-5; corruption gain beyond clean gain, vs E00) | Reading |
+|---|---|
+| E02e ≥ -1 (E14 was +0.0) | E02's fragility came from per-pixel filter detail, not from fusing filter evidence |
+| E02e ≤ -2 (E02 was -2.8) | Fusing filter evidence into patch tokens is fragile even without per-pixel detail |
+| between | Both contribute |
+
+| Swap test (E02, noise and blur groups, mean over severities) | Reading |
+|---|---|
+| B's beyond-clean deficit (vs E00 on corrupted images, minus the clean gain) is at most 1 point, while A's is at least 2 | The damage enters through the filter path |
+| C's drop from clean ≥ half of A's | Corrupting the filter path alone does most of the damage |
+| Cd's drop ≥ 75% of C's | The within-patch detail carries the damage (the explanation holds, for where damage enters) |
+| Cm's drop ≥ 75% of C's | Patch-level averages carry it instead |
+| clean_d0 at least 3 points below clean | E02 relies on within-patch filter detail on clean images; under 1 point means it barely uses it, and corrupted detail acts as injected noise rather than lost evidence |

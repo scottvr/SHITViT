@@ -126,16 +126,39 @@ class FusedTokenizer(_BankMixin, TokenizerBase):
     """E02: one token per patch from [RGB ; all filter responses] concatenated before projection.
     E01 (filters only) is include_rgb=False."""
 
-    def __init__(self, bank: ResponseBank, dim=192, img_size=32, patch=4, include_rgb=True):
+    def __init__(self, bank: ResponseBank, dim=192, img_size=32, patch=4, include_rgb=True,
+                 form="pixels"):
         super().__init__(dim, img_size, patch, ["fused" if include_rgb else "filters"])
-        self.bank, self.include_rgb = bank, include_rgb
-        c = bank.num_kernels + (3 if include_rgb else 0)
-        self.proj = nn.Linear(c * patch * patch, dim)
+        self.bank, self.include_rgb, self.form = bank, include_rgb, form
+        k = bank.num_kernels
+        if form == "pixels":
+            d_in = (k + (3 if include_rgb else 0)) * patch * patch
+        elif form == "stats":       # E02e (§19.18): RGB pixels + per-patch mean and mean |r| per kernel
+            assert include_rgb
+            d_in = 3 * patch * patch + 2 * k
+        else:
+            raise ValueError(form)
+        self.proj = nn.Linear(d_in, dim)
+
+    def patch_stats(self, r):
+        """[B,K,H,W] -> [B,S,2K]: per patch, the K means then the K mean |r| (E14's cell stats)."""
+        p = self.patch
+        m = F.avg_pool2d(r, p).flatten(2)
+        e = F.avg_pool2d(r.abs(), p).flatten(2)
+        return torch.cat([m, e], 1).transpose(1, 2)
+
+    def embed(self, rgb_images, filter_images):
+        """Tokens with RGB taken from one image batch and filter evidence from another (the
+        §19.18 channel-swap test; forward() passes the same batch twice)."""
+        r = self.bank(filter_images)
+        if self.form == "stats":
+            x = torch.cat([patchify(self.norm_rgb(rgb_images), self.patch), self.patch_stats(r)], 2)
+            return self.finish([self.proj(x)])
+        x = torch.cat([self.norm_rgb(rgb_images), r], 1) if self.include_rgb else r
+        return self.finish([self.proj(patchify(x, self.patch))])
 
     def forward(self, images):
-        r = self.bank(images)
-        x = torch.cat([self.norm_rgb(images), r], 1) if self.include_rgb else r
-        return self.finish([self.proj(patchify(x, self.patch))])
+        return self.embed(images, images)
 
 
 class HeteroTokenizer(_BankMixin, TokenizerBase):
@@ -203,19 +226,21 @@ class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
     """
 
     def __init__(self, bank: ResponseBank | None, dim=192, img_size=32, patch=4, pool=8,
-                 source="filters", n_global=9):
+                 source="filters", n_global=9, stats="both"):
         if source == "filters":
             names = list(bank.names)
         else:
             names = [f"rgbglobal{i + 1}" for i in range(n_global)]
         super().__init__(dim, img_size, patch, ["rgb"] + names)
-        self.source, self.pool, self.n_global = source, pool, len(names)
+        self.source, self.pool, self.n_global, self.stats = source, pool, len(names), stats
+        assert stats in ("both", "mean")         # "mean": E14m (§19.18), no mean |response|
         if source == "filters":
             self.bank = bank
         s = self.grid * self.grid
         k = self.n_global
         self.rgb_proj = nn.Linear(3 * patch * patch, dim)
-        d_in = 2 * pool * pool if source == "filters" else 3 * pool * pool
+        d_in = ((2 if stats == "both" else 1) * pool * pool if source == "filters"
+                else 3 * pool * pool)
         self.g_weight = nn.Parameter(torch.empty(k, d_in, dim))
         self.g_bias = nn.Parameter(torch.zeros(k, dim))
         for i in range(k):                       # nn.Linear's default init, per projection
@@ -243,8 +268,9 @@ class GlobalFeatureTokenizer(_BankMixin, TokenizerBase):
         rgb = self.rgb_proj(patchify(xr, self.patch)) + self.pos + self.type_embed[0]
         if self.source == "filters":
             r = self.bank(images)                                   # [B,K,H,W], standardised
-            g = torch.cat([F.adaptive_avg_pool2d(r, self.pool).flatten(2),
-                           F.adaptive_avg_pool2d(r.abs(), self.pool).flatten(2)], 2)   # [B,K,2pp]
+            g = F.adaptive_avg_pool2d(r, self.pool).flatten(2)                     # [B,K,pp]
+            if self.stats == "both":
+                g = torch.cat([g, F.adaptive_avg_pool2d(r.abs(), self.pool).flatten(2)], 2)
         else:
             g = F.adaptive_avg_pool2d(xr, self.pool).flatten(1)                      # [B,3pp]
             g = g[:, None].expand(-1, self.n_global, -1)

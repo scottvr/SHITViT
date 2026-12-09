@@ -35,6 +35,9 @@ VARIANTS = {
     "E14": "RGB patches + one global token per fixed filter map (8x8 pooled mean and |mean|)",
     "E14r": "E14 with E04's frozen random bank",
     "E14g": "RGB patches + 9 global tokens of pooled RGB (matched-length control, no filters)",
+    # added 2026-12-09 (SHITViT.md §19.18): controls separating E14's statistic from its token form
+    "E02e": "RGB patch + that patch's 9 filter means and 9 mean |response| fused into one token",
+    "E14m": "E14 with the mean only (no mean |response|) in each global token",
 }
 
 
@@ -78,6 +81,10 @@ def make_tokenizer(variant: str, dim: int, img_size: int, patch: int, filter_see
         return GlobalFeatureTokenizer(ResponseBank(*random_bank(filter_seed)), dim, img_size, patch)
     if variant == "E14g":
         return GlobalFeatureTokenizer(None, dim, img_size, patch, source="rgb")
+    if variant == "E02e":
+        return FusedTokenizer(fixed(), dim, img_size, patch, form="stats")
+    if variant == "E14m":
+        return GlobalFeatureTokenizer(fixed(), dim, img_size, patch, stats="mean")
     raise KeyError(f"unknown variant {variant}; known: {', '.join(VARIANTS)}")
 
 
