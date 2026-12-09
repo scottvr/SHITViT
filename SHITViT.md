@@ -1033,3 +1033,30 @@ evidence gives a real gain (every seed, about 5 standard errors from zero) of ro
 at 10% data under strong augmentation, against 2.6 under the weak recipe, and short of §15's
 2-point bar. Whether a reliable 1.5 points justifies a Stage 2 confirmation anyway is the
 owner's call, not a rule outcome.
+
+### 19.13 Corruption robustness check, H2/H8 (owner approved 2026-12-08; written before it ran)
+
+The owner decided not to run Stage 2 for E02 against E00 (a confirmed ~1.5 points would mostly
+re-validate Early Convolutions, 2021) and to run the robustness check instead. Models: the six
+saved strong-recipe runs (E00 and E02, seeds 3-5, 10% data; §19.12). Data: the official clean test
+set and all 19 CIFAR-100-C corruptions at severities 1-5 (Zenodo record 3555552, md5-checked).
+CIFAR-100-C is built from the test images. Using it here is acceptable under §14 because
+nothing is tuned on it: the models, the comparison and the reading below are fixed beforehand.
+`shitvit/corrupt.py` (checks that each reloaded model reproduces its recorded validation top-1),
+`jobs/launch_corrupt.py`.
+
+Measure: paired per-seed differences E02 - E00 in clean test top-1 and in mean corruption top-1
+over the 15 standard corruptions (all severities). The question is whether E02's advantage
+grows under corruption beyond its clean advantage:
+
+| Result (3 seeds) | Reading |
+|---|---|
+| Corruption gain exceeds clean gain by at least 1 point, all seeds the same sign | H2 supported: fixed filter evidence adds robustness, not just clean accuracy. Worth a follow-up (more seeds, E03 and E02r for the "separate" and "analytical" questions) |
+| Within 1 point of the clean gain | No robustness beyond the clean gain: H2 not supported for fused filters |
+| Corruption gain below clean gain by at least 1 point | Filter evidence makes the model more fragile under corruption |
+
+H8 (descriptive, not a decision): the per-corruption profile of E02 - E00, grouped as noise
+(gaussian, shot, impulse), blur (defocus, glass, motion, zoom), weather (snow, frost, fog),
+digital (brightness, contrast, elastic, pixelate, JPEG). Expectation stated beforehand:
+derivative and Gabor filters amplify high-frequency noise, so E02 may lose ground on noise;
+standardised edge responses may help on contrast and fog.

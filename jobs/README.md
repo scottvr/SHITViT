@@ -17,6 +17,7 @@ see `tools/colab/COLAB.md`). Start a job with:
 | launch_strong.py | results/colab/2026-12-08-strong-t4 (E00 seed 0 = the pilot) |
 | launch_strongpilot.py | results/colab/2026-12-08-strongpilot-t4 |
 | launch_strong_more.py | results/colab/2026-12-08-strong-more-t4 (E00/E02 seeds 3-5, saves model.pt) |
+| launch_corrupt.py | results/colab/2026-12-08-corrupt-t4 (CIFAR-100-C on the strong_more models; needs EXTRA=work/models_strong_more.tar) |
 
 `launch_screen_s<N>.py` are symlinks to `launch_screen.py`, which reads the seed from its own
 file name (scp copies the target's content under the link's name).

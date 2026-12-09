@@ -82,3 +82,23 @@ def test_save_weights_roundtrip(tmp_path):
     a = s["args"]
     model = build(a["variant"], a["seed"], dim=a["dim"], depth=a["depth"], heads=a["heads"])
     model.load_state_dict(s["model"], strict=True)
+
+
+def test_corrupt_eval_on_fake_c(tmp_path):
+    """shitvit.corrupt scores saved models on a tiny fake CIFAR-100-C and writes per-severity results."""
+    import numpy as np
+    from shitvit.corrupt import main as corrupt_main
+    main(COMMON + ["--out", str(tmp_path / "run" / "E03_x"), "--save-weights"])
+    c = tmp_path / "C"
+    c.mkdir()
+    rng = np.random.default_rng(0)
+    np.save(c / "labels.npy", np.tile(rng.integers(0, 100, 20), 5).astype(np.uint8))
+    for name in ("gaussian_noise", "spatter"):
+        np.save(c / f"{name}.npy", rng.integers(0, 256, (100, 32, 32, 3)).astype(np.uint8))
+    corrupt_main(["--models", str(tmp_path / "run" / "**" / "model.pt"), "--c-dir", str(c),
+                  "--out", str(tmp_path / "out"), "--fake", "1"])
+    r = json.loads((tmp_path / "out" / "E03_x" / "corrupt.json").read_text())
+    assert set(r["top1"]) == {"gaussian_noise", "spatter"} and len(r["top1"]["spatter"]) == 5
+    assert r["n_standard"] == 1 and r["mean_extra_top1"] is not None
+    h = np.load(tmp_path / "out" / "E03_x" / "corrupt_hits.npz")
+    assert len(np.unpackbits(h["gaussian_noise"])[:100]) == 100
