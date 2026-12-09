@@ -30,3 +30,4 @@ check `colab sessions`).
 | 2026-12-08 20:39 | shv-corrupt | T4 | 26 min | 582.08 | 581.64 | 0.44 | EXIT=0 | CIFAR-100-C on strong E00/E02 seeds 3-5 (H2) |
 | 2026-12-08 23:32 | shv-e14 | T4 | 132 min | 581.53 | 578.72 | 2.81 | EXIT=0 | E14 screen + filter shift + corruption eval |
 | 2026-12-09 02:37 | shv-ctrl14 | T4 | 100 min | 578.72 | 576.62 | 2.10 | EXIT=0 | E02e/E14m controls, E14r strong, E02 channel swap, corruption eval |
+| 2026-12-09 07:50 | shv-why | T4 | 217 min | 576.62 | 571.90 | 4.72 | EXIT=0 | §19.20 why-placement/what-E02e session |

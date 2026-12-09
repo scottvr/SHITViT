@@ -21,3 +21,4 @@ launcher and run it locally; it prints the generated shell script.
 - `corrupt_profile.py` (2026-12-08): per-corruption, per-group and per-severity E02-E00 profile behind §19.14.
 - `e14_shift_analysis.py` (2026-12-08): filter-shift correlation (§19.15) and E14 corruption comparisons behind §19.17.
 - `ctrl14_analysis.py` (2026-12-09): E02e/E14m/E14r paired differences, corruption table and the E02 channel-swap summary behind §19.19.
+- `why_analysis.py` (2026-12-09): the §19.20 session (new variants, E02e at 100%, evidence swap on E14/E02e/E02en/E02e14) behind §19.21.
