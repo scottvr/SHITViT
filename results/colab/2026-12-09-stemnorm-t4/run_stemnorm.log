@@ -1,0 +1,212 @@
+=== job stemnorm start 14:02:57Z
+cifar train 3f04bb596c34a28a
+cifar test 9f0797cda23af323
+=== exit 0 after 30s: python -u -c from shitvit.data import load_cifar100 as L, content_digest as D; [print('cifar', s, D(*L('/content/data', 
+{"variant": "E07cn", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+/content/shitvit/shitvit/train.py:277: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+step 250/2500 pass 7.14 loss 4.626 val 4.628 top1 0.0152 top5 0.0514
+step 500/2500 pass 14.29 loss 4.632 val 4.628 top1 0.0152 top5 0.0514
+step 750/2500 pass 21.43 loss 4.619 val 4.628 top1 0.0152 top5 0.0514
+step 1000/2500 pass 28.57 loss 4.632 val 4.628 top1 0.0152 top5 0.0514
+step 1250/2500 pass 35.71 loss 4.638 val 4.628 top1 0.0152 top5 0.0514
+step 1500/2500 pass 42.86 loss 4.621 val 4.628 top1 0.0152 top5 0.0514
+step 1750/2500 pass 50.00 loss 4.630 val 4.628 top1 0.0152 top5 0.0514
+step 2000/2500 pass 57.14 loss 4.623 val 4.628 top1 0.0152 top5 0.0514
+non-finite loss at step 2125; stopping
+SUMMARY {"variant": "E07cn", "frac": "0.10", "steps_done": 2125, "imgs_per_sec": 4186.6, "secs_per_100pct_epoch": 10.75, "peak_mem_mb": 480.9}
+=== exit 0 after 90s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07cn --seed 0 --frac 0.1 --steps 2500 --ev
+{"variant": "E07ci", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947732, "params_tokenizer": 258672}
+step 250/2500 pass 7.14 loss 4.325 val 3.917 top1 0.0996 top5 0.2984
+step 500/2500 pass 14.29 loss 3.636 val 3.485 top1 0.1734 top5 0.4398
+step 750/2500 pass 21.43 loss 3.158 val 3.229 top1 0.2234 top5 0.5050
+step 1000/2500 pass 28.57 loss 2.628 val 3.133 top1 0.2482 top5 0.5358
+step 1250/2500 pass 35.71 loss 2.165 val 3.134 top1 0.2628 top5 0.5458
+step 1500/2500 pass 42.86 loss 1.693 val 3.222 top1 0.2650 top5 0.5366
+step 1750/2500 pass 50.00 loss 1.334 val 3.280 top1 0.2624 top5 0.5330
+step 2000/2500 pass 57.14 loss 1.067 val 3.331 top1 0.2662 top5 0.5292
+step 2250/2500 pass 64.29 loss 0.975 val 3.350 top1 0.2720 top5 0.5262
+step 2500/2500 pass 71.43 loss 0.939 val 3.361 top1 0.2698 top5 0.5220
+SUMMARY {"variant": "E07ci", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3207.4, "secs_per_100pct_epoch": 14.03, "peak_mem_mb": 482.2}
+=== exit 0 after 120s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07ci --seed 0 --frac 0.1 --steps 2500 --ev
+{"variant": "E07c0", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+step 250/2500 pass 7.14 loss 4.219 val 3.846 top1 0.1114 top5 0.3290
+step 500/2500 pass 14.29 loss 3.637 val 3.459 top1 0.1702 top5 0.4494
+step 750/2500 pass 21.43 loss 3.178 val 3.229 top1 0.2142 top5 0.5060
+step 1000/2500 pass 28.57 loss 2.758 val 3.116 top1 0.2436 top5 0.5418
+step 1250/2500 pass 35.71 loss 2.261 val 3.154 top1 0.2572 top5 0.5414
+step 1500/2500 pass 42.86 loss 1.753 val 3.236 top1 0.2626 top5 0.5344
+step 1750/2500 pass 50.00 loss 1.312 val 3.357 top1 0.2604 top5 0.5194
+step 2000/2500 pass 57.14 loss 1.027 val 3.446 top1 0.2560 top5 0.5066
+step 2250/2500 pass 64.29 loss 0.947 val 3.481 top1 0.2608 top5 0.5000
+step 2500/2500 pass 71.43 loss 0.909 val 3.487 top1 0.2586 top5 0.4996
+SUMMARY {"variant": "E07c0", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3557.5, "secs_per_100pct_epoch": 12.65, "peak_mem_mb": 478.5}
+=== exit 0 after 105s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07c0 --seed 0 --frac 0.1 --steps 2500 --ev
+{"variant": "E07cn", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+/content/shitvit/shitvit/train.py:277: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+step 250/2500 pass 7.14 loss 4.648 val 4.648 top1 0.0104 top5 0.0530
+step 500/2500 pass 14.29 loss 4.661 val 4.648 top1 0.0104 top5 0.0530
+step 750/2500 pass 21.43 loss 4.639 val 4.648 top1 0.0104 top5 0.0530
+step 1000/2500 pass 28.57 loss 4.653 val 4.648 top1 0.0104 top5 0.0530
+step 1250/2500 pass 35.71 loss 4.656 val 4.648 top1 0.0104 top5 0.0530
+step 1500/2500 pass 42.86 loss 4.658 val 4.648 top1 0.0104 top5 0.0530
+step 1750/2500 pass 50.00 loss 4.647 val 4.648 top1 0.0104 top5 0.0530
+step 2000/2500 pass 57.14 loss 4.639 val 4.648 top1 0.0104 top5 0.0530
+step 2250/2500 pass 64.29 loss 4.643 val 4.648 top1 0.0104 top5 0.0530
+step 2500/2500 pass 71.43 loss 4.650 val 4.648 top1 0.0104 top5 0.0530
+SUMMARY {"variant": "E07cn", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3654.6, "secs_per_100pct_epoch": 12.31, "peak_mem_mb": 459.2}
+=== exit 0 after 105s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07cn --seed 1 --frac 0.1 --steps 2500 --ev
+{"variant": "E07ci", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947732, "params_tokenizer": 258672}
+step 250/2500 pass 7.14 loss 4.316 val 3.931 top1 0.0896 top5 0.3148
+step 500/2500 pass 14.29 loss 3.609 val 3.461 top1 0.1812 top5 0.4536
+step 750/2500 pass 21.43 loss 3.129 val 3.262 top1 0.2220 top5 0.4982
+step 1000/2500 pass 28.57 loss 2.670 val 3.217 top1 0.2248 top5 0.5134
+step 1250/2500 pass 35.71 loss 2.167 val 3.163 top1 0.2500 top5 0.5358
+step 1500/2500 pass 42.86 loss 1.738 val 3.231 top1 0.2588 top5 0.5344
+step 1750/2500 pass 50.00 loss 1.325 val 3.298 top1 0.2638 top5 0.5300
+step 2000/2500 pass 57.14 loss 1.099 val 3.374 top1 0.2580 top5 0.5206
+step 2250/2500 pass 64.29 loss 1.000 val 3.406 top1 0.2594 top5 0.5120
+step 2500/2500 pass 71.43 loss 0.964 val 3.407 top1 0.2598 top5 0.5114
+SUMMARY {"variant": "E07ci", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3203.1, "secs_per_100pct_epoch": 14.05, "peak_mem_mb": 482.2}
+=== exit 0 after 120s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07ci --seed 1 --frac 0.1 --steps 2500 --ev
+{"variant": "E07c0", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+step 250/2500 pass 7.14 loss 4.178 val 3.815 top1 0.1102 top5 0.3548
+step 500/2500 pass 14.29 loss 3.599 val 3.445 top1 0.1716 top5 0.4510
+step 750/2500 pass 21.43 loss 3.219 val 3.228 top1 0.2136 top5 0.5154
+step 1000/2500 pass 28.57 loss 2.728 val 3.141 top1 0.2412 top5 0.5352
+step 1250/2500 pass 35.71 loss 2.286 val 3.113 top1 0.2530 top5 0.5416
+step 1500/2500 pass 42.86 loss 1.760 val 3.219 top1 0.2534 top5 0.5310
+step 1750/2500 pass 50.00 loss 1.324 val 3.319 top1 0.2514 top5 0.5194
+step 2000/2500 pass 57.14 loss 1.077 val 3.412 top1 0.2562 top5 0.5122
+step 2250/2500 pass 64.29 loss 0.966 val 3.461 top1 0.2536 top5 0.5082
+step 2500/2500 pass 71.43 loss 0.925 val 3.460 top1 0.2540 top5 0.5084
+SUMMARY {"variant": "E07c0", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3550.5, "secs_per_100pct_epoch": 12.67, "peak_mem_mb": 478.5}
+=== exit 0 after 105s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07c0 --seed 1 --frac 0.1 --steps 2500 --ev
+{"variant": "E07cn", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+/content/shitvit/shitvit/train.py:277: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+step 250/2500 pass 7.14 loss 4.644 val 4.637 top1 0.0112 top5 0.0514
+step 500/2500 pass 14.29 loss 4.646 val 4.637 top1 0.0112 top5 0.0514
+step 750/2500 pass 21.43 loss 4.638 val 4.637 top1 0.0112 top5 0.0514
+step 1000/2500 pass 28.57 loss 4.629 val 4.637 top1 0.0112 top5 0.0514
+step 1250/2500 pass 35.71 loss 4.635 val 4.637 top1 0.0112 top5 0.0514
+step 1500/2500 pass 42.86 loss 4.637 val 4.637 top1 0.0112 top5 0.0514
+step 1750/2500 pass 50.00 loss 4.632 val 4.637 top1 0.0112 top5 0.0514
+step 2000/2500 pass 57.14 loss 4.633 val 4.637 top1 0.0112 top5 0.0514
+step 2250/2500 pass 64.29 loss 4.636 val 4.637 top1 0.0112 top5 0.0514
+step 2500/2500 pass 71.43 loss 4.623 val 4.637 top1 0.0112 top5 0.0514
+SUMMARY {"variant": "E07cn", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3650.9, "secs_per_100pct_epoch": 12.33, "peak_mem_mb": 459.2}
+=== exit 0 after 105s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07cn --seed 2 --frac 0.1 --steps 2500 --ev
+{"variant": "E07ci", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947732, "params_tokenizer": 258672}
+step 250/2500 pass 7.14 loss 4.344 val 4.000 top1 0.0840 top5 0.2856
+step 500/2500 pass 14.29 loss 3.715 val 3.515 top1 0.1614 top5 0.4334
+step 750/2500 pass 21.43 loss 3.194 val 3.287 top1 0.2188 top5 0.5012
+step 1000/2500 pass 28.57 loss 2.746 val 3.160 top1 0.2534 top5 0.5286
+step 1250/2500 pass 35.71 loss 2.267 val 3.184 top1 0.2520 top5 0.5266
+step 1500/2500 pass 42.86 loss 1.771 val 3.251 top1 0.2526 top5 0.5274
+step 1750/2500 pass 50.00 loss 1.401 val 3.294 top1 0.2572 top5 0.5202
+step 2000/2500 pass 57.14 loss 1.128 val 3.366 top1 0.2610 top5 0.5202
+step 2250/2500 pass 64.29 loss 1.028 val 3.384 top1 0.2644 top5 0.5174
+step 2500/2500 pass 71.43 loss 0.979 val 3.390 top1 0.2636 top5 0.5172
+SUMMARY {"variant": "E07ci", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3201.8, "secs_per_100pct_epoch": 14.05, "peak_mem_mb": 482.2}
+=== exit 0 after 120s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07ci --seed 2 --frac 0.1 --steps 2500 --ev
+{"variant": "E07c0", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 2500, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+step 250/2500 pass 7.14 loss 4.219 val 3.811 top1 0.1112 top5 0.3414
+step 500/2500 pass 14.29 loss 3.597 val 3.465 top1 0.1762 top5 0.4472
+step 750/2500 pass 21.43 loss 3.163 val 3.259 top1 0.2120 top5 0.5002
+step 1000/2500 pass 28.57 loss 2.702 val 3.162 top1 0.2440 top5 0.5244
+step 1250/2500 pass 35.71 loss 2.218 val 3.177 top1 0.2560 top5 0.5352
+step 1500/2500 pass 42.86 loss 1.673 val 3.305 top1 0.2556 top5 0.5136
+step 1750/2500 pass 50.00 loss 1.231 val 3.446 top1 0.2476 top5 0.5084
+step 2000/2500 pass 57.14 loss 1.008 val 3.527 top1 0.2422 top5 0.4928
+step 2250/2500 pass 64.29 loss 0.911 val 3.550 top1 0.2444 top5 0.4950
+step 2500/2500 pass 71.43 loss 0.893 val 3.555 top1 0.2456 top5 0.4922
+SUMMARY {"variant": "E07c0", "frac": "0.10", "steps_done": 2500, "imgs_per_sec": 3557.4, "secs_per_100pct_epoch": 12.65, "peak_mem_mb": 478.5}
+=== exit 0 after 105s: python -u -m shitvit.train --data /content/data --pad-mode reflect --variant E07c0 --seed 2 --frac 0.1 --steps 2500 --ev
+{"variant": "E07cn", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 10530, "tokens": 64, "params_total": 2947396, "params_tokenizer": 258336}
+/content/shitvit/shitvit/train.py:277: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  sched.step()
+step 250/10530 pass 7.14 loss 4.653 val 4.648 top1 0.0096 top5 0.0504
+step 500/10530 pass 14.29 loss 4.647 val 4.648 top1 0.0096 top5 0.0504
+step 750/10530 pass 21.43 loss 4.658 val 4.648 top1 0.0096 top5 0.0504
+step 1000/10530 pass 28.57 loss 4.651 val 4.648 top1 0.0096 top5 0.0504
+step 1250/10530 pass 35.71 loss 4.650 val 4.648 top1 0.0096 top5 0.0504
+step 1500/10530 pass 42.86 loss 4.642 val 4.648 top1 0.0096 top5 0.0504
+step 1750/10530 pass 50.00 loss 4.635 val 4.648 top1 0.0096 top5 0.0504
+step 2000/10530 pass 57.14 loss 4.647 val 4.648 top1 0.0096 top5 0.0504
+step 2250/10530 pass 64.29 loss 4.647 val 4.648 top1 0.0096 top5 0.0504
+step 2500/10530 pass 71.43 loss 4.651 val 4.648 top1 0.0096 top5 0.0504
+step 2750/10530 pass 78.57 loss 4.655 val 4.648 top1 0.0096 top5 0.0504
+step 3000/10530 pass 85.71 loss 4.659 val 4.648 top1 0.0096 top5 0.0504
+step 3250/10530 pass 92.86 loss 4.642 val 4.648 top1 0.0096 top5 0.0504
+step 3500/10530 pass 100.00 loss 4.648 val 4.648 top1 0.0096 top5 0.0504
+step 3750/10530 pass 107.14 loss 4.646 val 4.648 top1 0.0096 top5 0.0504
+step 4000/10530 pass 114.29 loss 4.646 val 4.648 top1 0.0096 top5 0.0504
+step 4250/10530 pass 121.43 loss 4.648 val 4.648 top1 0.0096 top5 0.0504
+step 4500/10530 pass 128.57 loss 4.641 val 4.648 top1 0.0096 top5 0.0504
+step 4750/10530 pass 135.71 loss 4.644 val 4.648 top1 0.0096 top5 0.0504
+step 5000/10530 pass 142.86 loss 4.648 val 4.648 top1 0.0096 top5 0.0504
+step 5250/10530 pass 150.00 loss 4.645 val 4.648 top1 0.0096 top5 0.0504
+step 5500/10530 pass 157.14 loss 4.643 val 4.648 top1 0.0096 top5 0.0504
+step 5750/10530 pass 164.29 loss 4.643 val 4.648 top1 0.0096 top5 0.0504
+step 6000/10530 pass 171.43 loss 4.639 val 4.648 top1 0.0096 top5 0.0504
+step 6250/10530 pass 178.57 loss 4.653 val 4.648 top1 0.0096 top5 0.0504
+step 6500/10530 pass 185.71 loss 4.654 val 4.648 top1 0.0096 top5 0.0504
+step 6750/10530 pass 192.86 loss 4.636 val 4.648 top1 0.0096 top5 0.0504
+step 7000/10530 pass 200.00 loss 4.646 val 4.648 top1 0.0096 top5 0.0504
+step 7250/10530 pass 207.14 loss 4.654 val 4.648 top1 0.0096 top5 0.0504
+step 7500/10530 pass 214.29 loss 4.646 val 4.648 top1 0.0096 top5 0.0504
+step 7750/10530 pass 221.43 loss 4.636 val 4.648 top1 0.0096 top5 0.0504
+step 8000/10530 pass 228.57 loss 4.655 val 4.648 top1 0.0096 top5 0.0504
+step 8250/10530 pass 235.71 loss 4.643 val 4.648 top1 0.0096 top5 0.0504
+step 8500/10530 pass 242.86 loss 4.634 val 4.648 top1 0.0096 top5 0.0504
+step 8750/10530 pass 250.00 loss 4.639 val 4.648 top1 0.0096 top5 0.0504
+step 9000/10530 pass 257.14 loss 4.652 val 4.648 top1 0.0096 top5 0.0504
+step 9250/10530 pass 264.29 loss 4.647 val 4.648 top1 0.0096 top5 0.0504
+step 9500/10530 pass 271.43 loss 4.657 val 4.648 top1 0.0096 top5 0.0504
+step 9750/10530 pass 278.57 loss 4.634 val 4.648 top1 0.0096 top5 0.0504
+step 10000/10530 pass 285.71 loss 4.640 val 4.648 top1 0.0096 top5 0.0504
+step 10250/10530 pass 292.86 loss 4.652 val 4.648 top1 0.0096 top5 0.0504
+step 10500/10530 pass 300.00 loss 4.640 val 4.648 top1 0.0096 top5 0.0504
+step 10530/10530 pass 300.86 loss 4.669 val 4.648 top1 0.0096 top5 0.0504
+SUMMARY {"variant": "E07cn", "frac": "0.10", "steps_done": 10530, "imgs_per_sec": 3395.8, "secs_per_100pct_epoch": 13.25, "peak_mem_mb": 458.6}
+=== exit 0 after 435s: python -u -m shitvit.train --data /content/data --pad-mode reflect --aug strong --mixup 0.8 --drop-path 0.1 --frac 0.1 -
+{"variant": "E07ci", "precision": "fp16", "device": "Tesla T4", "n_train": 4500, "steps_total": 10530, "tokens": 64, "params_total": 2947732, "params_tokenizer": 258672}
+step 250/10530 pass 7.14 loss 4.560 val 4.283 top1 0.0650 top5 0.2246
+step 500/10530 pass 14.29 loss 4.301 val 3.868 top1 0.1174 top5 0.3496
+step 750/10530 pass 21.43 loss 3.985 val 3.551 top1 0.1734 top5 0.4394
+step 1000/10530 pass 28.57 loss 3.817 val 3.315 top1 0.2162 top5 0.5054
+step 1250/10530 pass 35.71 loss 3.687 val 3.169 top1 0.2404 top5 0.5436
+step 1500/10530 pass 42.86 loss 3.677 val 3.133 top1 0.2554 top5 0.5534
+step 1750/10530 pass 50.00 loss 3.564 val 3.021 top1 0.2800 top5 0.5702
+step 2000/10530 pass 57.14 loss 3.546 val 2.975 top1 0.2818 top5 0.5802
+step 2250/10530 pass 64.29 loss 3.098 val 2.928 top1 0.2924 top5 0.5930
+step 2500/10530 pass 71.43 loss 3.146 val 2.896 top1 0.3080 top5 0.5976
+step 2750/10530 pass 78.57 loss 3.027 val 2.908 top1 0.3102 top5 0.5962
+step 3000/10530 pass 85.71 loss 2.830 val 2.873 top1 0.3154 top5 0.6002
+step 3250/10530 pass 92.86 loss 2.350 val 2.897 top1 0.3118 top5 0.5970
+step 3500/10530 pass 100.00 loss 2.561 val 2.908 top1 0.3210 top5 0.6010
+step 3750/10530 pass 107.14 loss 2.649 val 2.926 top1 0.3232 top5 0.5984
+step 4000/10530 pass 114.29 loss 2.078 val 2.923 top1 0.3242 top5 0.6004
+step 4250/10530 pass 121.43 loss 2.545 val 2.953 top1 0.3254 top5 0.5954
+step 4500/10530 pass 128.57 loss 2.585 val 2.928 top1 0.3300 top5 0.5930
+step 4750/10530 pass 135.71 loss 2.172 val 2.951 top1 0.3300 top5 0.5952
+step 5000/10530 pass 142.86 loss 2.451 val 2.894 top1 0.3400 top5 0.6028
+step 5250/10530 pass 150.00 loss 2.039 val 2.954 top1 0.3378 top5 0.5956
+step 5500/10530 pass 157.14 loss 1.910 val 2.911 top1 0.3388 top5 0.6094
+step 5750/10530 pass 164.29 loss 2.494 val 2.911 top1 0.3446 top5 0.6082
+step 6000/10530 pass 171.43 loss 2.455 val 2.956 top1 0.3372 top5 0.6020
+step 6250/10530 pass 178.57 loss 1.908 val 2.912 top1 0.3464 top5 0.6014
+step 6500/10530 pass 185.71 loss 2.360 val 2.902 top1 0.3470 top5 0.6114
+step 6750/10530 pass 192.86 loss 2.152 val 2.913 top1 0.3506 top5 0.6068
+step 7000/10530 pass 200.00 loss 2.220 val 2.909 top1 0.3620 top5 0.6112
+step 7250/10530 pass 207.14 loss 1.863 val 2.888 top1 0.3634 top5 0.6096
+step 7500/10530 pass 214.29 loss 2.333 val 2.928 top1 0.3568 top5 0.6040
+step 7750/10530 pass 221.43 loss 2.282 val 2.873 top1 0.3628 top5 0.6174
+step 8000/10530 pass 228.57 loss 1.940 val 2.883 top1 0.3650 top5 0.6186
+step 8250/10530 pass 235.71 loss 2.170 val 2.880 top1 0.3676 top5 0.6116
+step 8500/10530 pass 242.86 loss 1.655 val 2.871 top1 0.3678 top5 0.6168
+step 8750/10530 pass 250.00 loss 2.284 val 2.856 top1 0.3708 top5 0.6180
+step 9000/10530 pass 257.14 loss 2.483 val 2.887 top1 0.3712 top5 0.6130
+step 9250/10530 pass 264.29 loss 1.769 val 2.864 top1 0.3716 top5 0.6178

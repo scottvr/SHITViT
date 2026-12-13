@@ -31,3 +31,4 @@ check `colab sessions`).
 | 2026-12-08 23:32 | shv-e14 | T4 | 132 min | 581.53 | 578.72 | 2.81 | EXIT=0 | E14 screen + filter shift + corruption eval |
 | 2026-12-09 02:37 | shv-ctrl14 | T4 | 100 min | 578.72 | 576.62 | 2.10 | EXIT=0 | E02e/E14m controls, E14r strong, E02 channel swap, corruption eval |
 | 2026-12-09 07:50 | shv-why | T4 | 217 min | 576.62 | 571.90 | 4.72 | EXIT=0 | §19.20 why-placement/what-E02e session |
+| 2026-12-09 08:02 | shv-stemnorm | T4 | ~70 min (est.) | 571.90 | 570.77 | 1.13 | DRIVER LOST | §19.22 stem norm; laptop crashed ~08:34, session reclaimed by Colab; row added by hand 2026-12-13 |
