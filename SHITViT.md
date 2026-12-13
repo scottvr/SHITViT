@@ -1612,3 +1612,33 @@ clean image's per-image mean ("Arel"), and report the share of the noise-and-blu
 | stemrel: Arel recovers < 25% | E07c's fragility is not a level shift |
 
 Weak-recipe accuracy is reported alongside, paired as usual.
+
+### 19.23 The §19.22 session was lost; E07cn fixed and rerun (2026-12-13, written before the rerun)
+
+The §19.22 session (`results/colab/2026-12-09-stemnorm-t4`, at most 1.13 units) ended when this
+laptop crashed about 32 minutes in; Colab reclaimed the VM. Completed: the weak-recipe runs of
+E07c0, E07ci and E07cn (seeds 0-2) and one strong E07cn run. E07ci seed 3 stopped at step 9,500;
+nothing else ran, so none of §19.22's readings can be made from that session.
+
+**E07cn never trained.** In all four of its runs the validation loss is identical to the last
+digit at every evaluation and the training loss stays at chance (about 4.63), although each run
+exited 0. The likely cause: under fp16 autocast, the backward of `x / (mean + 1e-3)` carries
+`1 / (mean + 1e-3)^2`, up to 1e6 for a near-dead channel, which does not fit in fp16. Every
+optimizer step was skipped by the gradient scaler. (Not reproduced directly: fp16 autocast
+cannot be run on this laptop's CPU.) Those runs say nothing about divisive normalisation.
+
+**Deviation from §19.22, stated before rerunning:** `DivNorm` now computes in float32 inside
+the autocast region. The operation is unchanged, including eps 1e-3; only its numerical
+precision differs. `train.py` now stops with exit code 3 if the gradient scaler's scale falls
+below 2^-8, so a run whose steps are all skipped can no longer look complete. Neither change
+affects E07c0 or E07ci, whose six weak-recipe runs from the lost session are kept and paired as
+planned. Weak-recipe results so far (validation top-1, 10% data, descriptive only):
+
+| | Mean | vs E07c (per seed) | vs E00 |
+|---|---:|---|---:|
+| E07c0 | 25.27 | -4.0 (-2.8 -4.1 -5.1) | +3.0 |
+| E07ci | 26.44 | -2.9 (-1.7 -3.5 -3.3) | +4.1 |
+
+Rerun (`jobs/launch_stemnorm2.py`, about 2.5 units): a 200-step fp16 E07cn smoke check that
+aborts the job unless it learns; E07cn weak seeds 0-2; all strong runs (E07cn, E07ci, E07c0,
+seeds 3-5); CIFAR-100-C; stemrel. The §19.22 readings apply unchanged.

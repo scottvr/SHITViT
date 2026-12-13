@@ -282,6 +282,13 @@ def main(argv=None):
             if not math.isfinite(v):
                 print(f"non-finite loss at step {step}; stopping", flush=True)
                 break
+            # GradScaler halves its scale on every skipped (non-finite-gradient) step. A healthy
+            # run stays near 2^10-2^16; below 2^-8 means essentially every step since the start
+            # (or a long run of them) was skipped: the model is not training. Fail loudly.
+            if scaler.is_enabled() and scaler.get_scale() < 2.0 ** -8:
+                print(f"loss scale collapsed to {scaler.get_scale():.3g} at step {step}: optimizer "
+                      "steps are being skipped (non-finite gradients); stopping", flush=True)
+                raise SystemExit(3)
             run_loss, run_n = run_loss + v, run_n + 1
         last = step == total
         timeout = a.max_minutes and (time.time() - t_start) / 60 > a.max_minutes

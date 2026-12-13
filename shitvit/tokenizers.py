@@ -321,7 +321,12 @@ class DivNorm(nn.Module):
         self.eps = eps
 
     def forward(self, x):
-        return x / (x.mean((2, 3), keepdim=True) + self.eps)
+        # Always in float32 (2026-12-13 fix): under fp16 autocast the backward of x / (m + eps)
+        # carries 1 / (m + eps)^2, up to 1e6 for a near-dead channel, which overflows fp16 on
+        # every step; GradScaler then skipped every optimizer step and E07cn never trained.
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            x = x.float()
+            return x / (x.mean((2, 3), keepdim=True) + self.eps)
 
 
 class ConvStemTokenizer(TokenizerBase):

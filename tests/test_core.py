@@ -306,3 +306,19 @@ def test_stemrel_identity_on_clean():
         y = m(x.float() / 255).argmax(1)
         assert top1(m, x, x, y, dev, False) == 1.0, v
         assert top1(m, x, x, y, dev, True) == 1.0, v
+
+
+def test_divnorm_runs_in_float32_under_autocast():
+    # 2026-12-13: under fp16 autocast DivNorm's backward overflowed and E07cn never trained.
+    from shitvit.tokenizers import DivNorm
+    x = torch.rand(2, 4, 8, 8).to(torch.bfloat16).requires_grad_()
+    with torch.autocast(device_type="cpu", dtype=torch.bfloat16):
+        y = DivNorm()(x)
+    assert y.dtype == torch.float32
+    y.sum().backward()
+    assert torch.isfinite(x.grad.float()).all()
+    # a near-dead channel: gradients stay finite and well inside fp16 range once cast back
+    z = torch.zeros(1, 1, 8, 8); z[0, 0, 0, 0] = 1e-4
+    z.requires_grad_()
+    (DivNorm()(z) * torch.randn(1, 1, 8, 8)).sum().backward()
+    assert torch.isfinite(z.grad).all()
