@@ -1642,3 +1642,69 @@ planned. Weak-recipe results so far (validation top-1, 10% data, descriptive onl
 Rerun (`jobs/launch_stemnorm2.py`, about 2.5 units): a 200-step fp16 E07cn smoke check that
 aborts the job unless it learns; E07cn weak seeds 0-2; all strong runs (E07cn, E07ci, E07c0,
 seeds 3-5); CIFAR-100-C; stemrel. The §19.22 readings apply unchanged.
+
+### 19.24 Results of §19.22: normalisation inside the learned conv stem (2026-12-13)
+
+`results/colab/2026-12-13-stemnorm2-t4`, 2.24 units, plus the E07c0 and E07ci weak runs from
+`2026-12-09-stemnorm-t4` (§19.23). All steps exited 0. The E07cn smoke check learned (validation
+top-1 4.9% after 200 steps, against chance in the lost session). Every reloaded model reproduced
+its recorded validation top-1, and stemrel's clean figure matched `corrupt.json` exactly.
+Analysis: `scripts/archive/stemnorm_analysis.py`.
+
+**Validation top-1, 10% data** (mean of 3 seeds; paired differences against E07c, per seed):
+
+| | Weak (seeds 0-2) | vs E07c | Strong (seeds 3-5) | vs E07c |
+|---|---:|---|---:|---|
+| E00 | 22.31 | | 31.71 | |
+| E07c (BatchNorm) | 29.29 | | 39.73 | |
+| E07c0 (none) | 25.27 | -4.02 (-2.80 -4.12 -5.14) | 35.66 | -4.07 (-3.86 -4.38 -3.98) |
+| E07ci (InstanceNorm) | 26.44 | -2.85 (-1.68 -3.54 -3.34) | 36.69 | -3.05 (-2.58 -3.00 -3.56) |
+| E07cn (divisive) | 24.21 | -5.08 (-5.16 -4.48 -5.60) | 35.64 | -4.09 (-4.60 -4.44 -3.24) |
+| E02en (for reference) | 26.27 | | 37.03 | |
+
+**Official test set and CIFAR-100-C** (strong, seeds 3-5, against E00):
+
+| | Clean | Mean corruption | Clean gain | Beyond clean (per seed) | Noise / blur beyond clean |
+|---|---:|---:|---:|---|---|
+| E00 | 31.91 | 26.11 | | | |
+| E07c | **39.98** | 29.18 | +8.06 | -5.00 (-4.85 -4.76 -5.38) | -10.6 / -5.9 |
+| E07c0 | 35.98 | 28.87 | +4.07 | -1.31 (-1.52 -0.65 -1.77) | -2.6 / -2.1 |
+| E07ci | 36.97 | 30.64 | +5.05 | -0.53 (-0.69 -0.35 -0.54) | -3.1 / -1.1 |
+| E07cn | 35.60 | 29.55 | +3.68 | -0.25 (-0.10 +0.34 -0.98) | -1.7 / -0.5 |
+| E02en | 36.94 | **31.04** | +5.02 | -0.09 (-0.32 +0.23 -0.18) | -1.3 / +0.8 |
+
+**Stemrel** (noise and blur, mean over severities): rescaling each channel of the last stem
+feature map to the clean image's per-image mean recovers **60.8%** of E07c's drop (15.1 -> 5.9
+points; per seed 61%, 62%, 59%), and 61.3% of E07c0's (9.4 -> 3.7).
+
+**Against the §19.22 readings:**
+
+- **E07c0: the BatchNorm row applies.** Beyond clean -1.3 against E07c's -5.0, 3.7 points better
+  on every seed. Caveat: E07c0 also has half E07c's clean gain (+4.1 against +8.1), so it has less
+  to lose; without BatchNorm the stem both learns less and breaks less.
+- **E07cn: neither the "carries over" nor the "does not carry over" row.** Its robustness meets
+  the first row (beyond clean -0.25, at least -1), but its clean accuracy does not: 4.4 points
+  below E07c on the test set, against a bar of 1.5. Divisive normalisation makes the learned stem
+  robust, at the cost of most of what made it accurate.
+- **E07ci vs E07cn: the row is not met by its letter.** Beyond clean is within 1 point (-0.53 against
+  -0.25), but clean is not: E07ci is 1.4 points *ahead* on the test set (1.05 on strong
+  validation, 2.2 on weak). Past the row in its own direction: divisive normalisation adds
+  nothing over instance normalisation, which is at least as good.
+- **Stemrel: between the rows (61%, not ≥ 75% or < 25%).** A channel-level shift accounts for
+  most of E07c's noise-and-blur damage but not all of it; E07c0, without BatchNorm, shows the same
+  share.
+
+**What this says:**
+
+1. **Every way of taking BatchNorm out of the stem removes most of its corruption fragility and
+   about half of its clean gain.** No variant keeps both. E07c's extra clean accuracy and its
+   fragility appear together, and here they could not be separated.
+2. **The learned stem with instance norm (E07ci) and the fixed energy stem with divisive
+   normalisation (E02en) end up in the same place:** clean test 36.97 against 36.94, mean
+   corruption 30.64 against 31.04, both at about E00-level robustness. A learned stem matches the
+   fixed analytical one once both normalise per image, but does not beat it.
+3. **Under corruption the best model of the study is still E02en (31.0),** with E07ci close behind
+   (30.6). Under clean conditions it is still E07c.
+4. Not tested: the reason for E07c's fragility beyond the 61% level shift, and whether a stem that
+   uses BatchNorm during training but per-image statistics at evaluation keeps both properties.
+   Caveats as before: three seeds per arm, one split, 10% data only.
