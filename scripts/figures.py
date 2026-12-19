@@ -115,7 +115,7 @@ def fig2(final):
                     fontsize=7.5, color=INK2)
         ax.axvline(0, color=AXIS, lw=1)
         ax.axvline(2, color=INK2, lw=0.8, ls=":")
-        ax.text(2.05, len(rows) + 0.6, "§15 threshold (+2)", fontsize=7, color=INK2)
+        ax.text(2.05, len(rows) + 0.6, "+2 reference (§15's bar is vs the strongest control)", fontsize=7, color=INK2)
         ax.set_yticks([len(rows) - i for i in range(len(rows))]); ax.set_yticklabels(rows)
         ax.set_ylim(0.3, len(rows) + 1)
         ax.set_title(title, loc="left"); ax.set_xlabel("validation top-1 minus E00, same seed (points)")
