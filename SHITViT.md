@@ -221,7 +221,7 @@ Illustrative analytical definitions, sampled on centered integer grids:
 
 $$G(x,y)=\exp[-(x^2+y^2)/(2\sigma^2)]$$
 
-$$\operatorname{LoG}(x,y)=(x^2+y^2-2\sigma^2)\exp[-(x^2+y^2)/(2\sigma^2)]$$
+$$\mathrm{LoG}(x,y)=(x^2+y^2-2\sigma^2)\exp[-(x^2+y^2)/(2\sigma^2)]$$
 
 $$g_\theta(x,y)=\exp[-(x^2+y^2)/7]\cos(1.8(x\cos\theta+y\sin\theta)).$$
 
@@ -574,7 +574,7 @@ $$T_{feature}\in\mathbb{R}^{C\times(HW)}.$$
 
 For each filter $k$, construct a global token
 
-$$u_k=E_{global}(\operatorname{vec}(F_k))+K_k+P_{global}.$$
+$$u_k=E_{global}(\mathrm{vec}(F_k))+K_k+P_{global}.$$
 
 The projection may operate on a downsampled spatial grid to constrain dimensionality. Do not use only global average pooling if the hypothesis depends on retaining spatial distribution.
 
