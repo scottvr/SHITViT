@@ -1,0 +1,7 @@
+=== job bnstat start 09:38:41Z
+cifar train 3f04bb596c34a28a
+cifar test 9f0797cda23af323
+=== exit 0 after 30s: python -u -c from shitvit.data import load_cifar100 as L, content_digest as D; [print('cifar', s, D(*L('/content/data', 
+STALLED 900s: killing
+=== exit 134 after 920s: sh -c curl -sSL --fail -o /content/c100c.tar 'https://zenodo.org/api/records/3555552/files/CIFAR-100-C.tar/content' && e
+EXIT=1
