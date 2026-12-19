@@ -322,3 +322,23 @@ def test_divnorm_runs_in_float32_under_autocast():
     z.requires_grad_()
     (DivNorm()(z) * torch.randn(1, 1, 8, 8)).sum().backward()
     assert torch.isfinite(z.grad).all()
+
+
+def test_eval_bn_modes():
+    from shitvit.corrupt import set_bn_eval
+    from torch import nn
+    torch.manual_seed(0)
+    bn = nn.BatchNorm2d(4); bn.weight.data.uniform_(0.5, 2); bn.bias.data.normal_()
+    bn.running_mean.normal_(); bn.running_var.uniform_(0.5, 2)
+    x = torch.randn(3, 4, 8, 8) * 3 + 1
+    m = nn.Sequential(bn).eval(); rm = bn.running_mean.clone()
+    assert set_bn_eval(m, "running") == 0
+    assert set_bn_eval(m, "image") == 1
+    y = m(x)
+    ref = (x - x.mean((2, 3), keepdim=True)) / (x.var((2, 3), unbiased=False, keepdim=True) + bn.eps).sqrt()
+    assert torch.allclose(y, ref * bn.weight.view(1, -1, 1, 1) + bn.bias.view(1, -1, 1, 1), atol=1e-5)
+    assert torch.allclose(m(x[:1]), y[:1], atol=1e-5)         # per image: independent of the batch
+    m2 = nn.Sequential(bn).eval(); set_bn_eval(m2, "batch"); m2(x)
+    assert torch.equal(bn.running_mean, rm)                   # batch mode does not update running stats
+    e = build("E07c", 0).eval()
+    assert set_bn_eval(e, "image") == 3 and torch.isfinite(e(torch.rand(2, 3, 32, 32))).all()

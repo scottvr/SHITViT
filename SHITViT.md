@@ -1708,3 +1708,34 @@ points; per seed 61%, 62%, 59%), and 61.3% of E07c0's (9.4 -> 3.7).
 4. Not tested: the reason for E07c's fragility beyond the 61% level shift, and whether a stem that
    uses BatchNorm during training but per-image statistics at evaluation keeps both properties.
    Caveats as before: three seeds per arm, one split, 10% data only.
+
+### 19.25 BatchNorm in training, per-image statistics at evaluation (written before it ran)
+
+Owner approved 2026-12-19, as a cheap follow-up to §19.24 before plotting. §19.24 found that
+taking BatchNorm out of the conv stem removes most of E07c's fragility and about half its clean
+gain. Open question: is the fragility BatchNorm's *frozen running statistics* at evaluation,
+rather than BatchNorm in training? If so, a stem trained with BatchNorm but evaluated with
+per-image statistics could keep both.
+
+**No training.** The saved E07c models (strong recipe, seeds 3-5) are evaluated on the official
+test set and CIFAR-100-C with each BatchNorm layer's running statistics replaced by
+(`shitvit/corrupt.py --bn-eval`):
+- **image**: each image's own per-channel mean and variance; learned scale and shift kept. Each
+  image's prediction is independent of the others: a usable model.
+- **batch**: the statistics of the evaluation batch: 2,000 images, all of one corruption at one
+  severity. This is test-time BatchNorm adaptation (Schneider et al., 2020, from memory: check
+  before citing). It needs a batch of images that share a shift, so it is descriptive only.
+
+The same is done for E02et (trainable filter bank plus BatchNorm, beyond clean -3.7; §19.21),
+descriptively. Each model's weights are first checked against its recorded validation top-1
+with running statistics. `jobs/launch_bnstat.py`, about 0.6 units.
+
+**Readings** (E07c with "image" statistics, strong recipe, seeds 3-5; "beyond clean" against E00,
+as before; E07c with running statistics: clean 39.98, beyond clean -5.0):
+
+| Result | Reading |
+|---|---|
+| Clean within 1.5 points of 39.98 and beyond clean ≥ -1 | BatchNorm's frozen statistics are the fragility; per-image statistics at evaluation keep both accuracy and robustness |
+| Beyond clean ≥ -1, clean more than 1.5 points lower | Per-image statistics cure the fragility but the train/evaluation mismatch costs clean accuracy |
+| Beyond clean between -1 and -3 | The frozen statistics are part of the fragility |
+| Beyond clean ≤ -3 | The frozen statistics are not the main source of E07c's fragility |

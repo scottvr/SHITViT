@@ -21,6 +21,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from torch import nn
+from torch.nn import functional as F
 
 from .variants import build
 
@@ -53,6 +55,36 @@ def load_model(path, dev):
     return model.to(dev).eval(), a
 
 
+class EvalBN(nn.Module):
+    """A trained BatchNorm2d evaluated with other statistics (§19.25), keeping its learned affine:
+    "image": each image's own per-channel spatial mean and variance (instance-norm statistics);
+    "batch": the statistics of the evaluation batch (test-time BN adaptation; running stats are
+    not updated). With "running" the BatchNorm is left as trained."""
+
+    def __init__(self, bn: nn.BatchNorm2d, mode: str):
+        super().__init__()
+        assert mode in ("image", "batch")
+        self.bn, self.mode = bn, mode
+
+    def forward(self, x):
+        b = self.bn
+        if self.mode == "image":
+            return F.instance_norm(x, weight=b.weight, bias=b.bias, eps=b.eps)
+        return F.batch_norm(x, None, None, b.weight, b.bias, training=True, eps=b.eps)
+
+
+def set_bn_eval(model: nn.Module, mode: str) -> int:
+    """Replace every BatchNorm2d in model with EvalBN(mode); returns how many were replaced."""
+    if mode == "running":
+        return 0
+    n = 0
+    for parent in list(model.modules()):
+        for name, child in list(parent.named_children()):
+            if isinstance(child, nn.BatchNorm2d):
+                setattr(parent, name, EvalBN(child, mode)); n += 1
+    return n
+
+
 def nhwc_to_nchw(x):
     return torch.from_numpy(np.array(x)).permute(0, 3, 1, 2).contiguous()
 
@@ -63,6 +95,8 @@ def main(argv=None):
     p.add_argument("--c-dir", required=True)
     p.add_argument("--data", default="", help="CIFAR-100 dir for the clean official test set")
     p.add_argument("--out", required=True)
+    p.add_argument("--bn-eval", default="running", choices=("running", "image", "batch"),
+                   help="BatchNorm statistics at evaluation (§19.25); the reload check always uses running")
     p.add_argument("--fake", type=int, default=0, help="tests only: the C dir holds tiny fake files")
     a = p.parse_args(argv)
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -96,6 +130,11 @@ def main(argv=None):
             r["val_top1_reloaded"], r["val_top1_recorded"] = got, rec
             print(f"{r['variant']} s{r['seed']}: val top-1 reloaded {got:.4f}, recorded {rec:.4f}", flush=True)
             assert abs(got - rec) < 0.003, "reloaded weights do not reproduce the recorded accuracy"
+    for r, (m, _) in zip(res, models):
+        r["bn_eval"] = a.bn_eval
+        r["bn_replaced"] = set_bn_eval(m, a.bn_eval)
+        assert a.bn_eval == "running" or r["bn_replaced"] > 0, f"{r['variant']} has no BatchNorm"
+        print(f"{r['variant']} s{r['seed']}: BatchNorm eval '{a.bn_eval}', {r['bn_replaced']} layers", flush=True)
     if clean is not None:
         xt, yt, same = clean
         for r, h, (m, _) in zip(res, hits, models):
