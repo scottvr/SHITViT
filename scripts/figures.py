@@ -35,7 +35,8 @@ OTHER = "#9c9c9c"
 LABEL = {"E00": "E00 baseline", "E02": "E02 fused filters", "E03": "E03 separate filter tokens",
          "E02e": "E02e fused filter energy", "E14": "E14 global filter-map tokens",
          "E07c": "E07c learned conv stem", "E02en": "E02en relative energy", "E07ci": "E07ci conv stem, InstanceNorm",
-         "E07c|image": "E07c, per-image BN stats at eval"}
+         "E07c|image": "E07c, per-image BN statistics at eval",
+         "E07c|batch": "E07c, test-batch BN statistics at eval*"}
 plt.rcParams.update({
     "font.size": 9, "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
     "axes.titlecolor": INK, "axes.titlesize": 10, "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
@@ -133,39 +134,50 @@ def corr_stats(C, v, seeds=(3, 4, 5), names=STANDARD):
 
 NUDGE = {"E14": (-6, 4, "right"), "E07c0": (6, -9, "left"), "E02et": (-6, -9, "right"), "E14r": (-6, 2, "right"),
          "E14m": (6, 4, "left"), "E00": (6, -10, "left"), "E14g": (-6, -3, "right"), "E07cn": (6, 0, "left"),
-         "E02e": (6, -10, "left"), "E07c|image": (6, -10, "left")}
+         "E02e": (6, -10, "left"), "E07c|image": (6, -4, "left"), "E07c|batch": (-6, 4, "right"),
+         "E02et|batch": (-6, 2, "right"), "E02et|image": (-6, -9, "right"), "E02en": (-6, 3, "right"),
+         "E07ci": (6, -5, "left"), "E02et": (-4, 6, "right")}
 
 
 def fig3(C):
     models = sorted({v for (v, s) in C if all((v, t) in C for t in (3, 4, 5))})
     c0, m0 = corr_stats(C, "E00")
     fig, ax = plt.subplots(figsize=(7.2, 5.4))
-    xs = np.array([30, 42])
+    X0, Y0 = 30, 23.5
+    xs = np.array([X0, 42])
     ax.plot(xs, m0 + (xs - c0), color=INK2, lw=0.8, ls=":", zorder=1)
     ax.text(40.3, m0 + (40.3 - c0) - 0.5, "same gain as on clean images\n(no loss beyond the clean gain)",
             fontsize=7, color=INK2, ha="left", va="top")
+    off = []
     for v in models:
         c, m = corr_stats(C, v)
-        col = COLOR.get(v, COLOR.get(v.split("|")[0]) if "|" in v else OTHER)
-        hl = v in COLOR or "|" in v
-        ax.scatter([c], [m], s=46 if hl else 26, color=col if hl else OTHER, edgecolor="white", linewidth=1.2,
+        if c < X0 or m < Y0:
+            off.append(f"{LABEL.get(v, v)}: clean {c:.1f}, corrupted {m:.1f}")
+            continue
+        hl = v in COLOR or v in LABEL
+        col = COLOR.get(v.split("|")[0], OTHER) if hl else OTHER
+        ax.scatter([c], [m], s=46 if hl else 26, color=col, edgecolor="white", linewidth=1.2,
                    zorder=3, marker="D" if "|" in v else "o")
         dx, dy, ha = NUDGE.get(v, (5, 3, "left"))
         ax.annotate(LABEL.get(v, v) if hl else v, (c, m), xytext=(dx, dy), textcoords="offset points", ha=ha,
                     fontsize=7.5 if hl else 6.5, color=INK if hl else INK2)
-    ax.set_xlim(30, 44.5)
+    ax.set_xlim(X0, 44.5); ax.set_ylim(Y0, 36.5)
+    ax.text(0.01, 0.01, "Diamonds: the same trained BatchNorm weights evaluated with other statistics (§19.25).\n"
+            "* needs a batch of images that share one corruption (test-time adaptation), not one image at a time.\n"
+            "Off scale: " + "; ".join(off), transform=ax.transAxes, fontsize=6.5, color=INK2, va="bottom")
     ax.set_xlabel("clean test top-1 (%)"); ax.set_ylabel("mean top-1 over 15 CIFAR-100-C corruptions (%)")
     ax.set_title("Clean vs corrupted accuracy, strong recipe, 10% data, mean of seeds 3-5", loc="left")
     fig.savefig(f"{OUT}/fig3_clean_vs_corrupt.png"); plt.close(fig)
 
 
 SHORT = {"E02": "E02\nfused filters", "E02e": "E02e\nfused energy", "E14": "E14\nglobal tokens",
-         "E02en": "E02en\nrel. energy", "E07c": "E07c\nconv stem, BN", "E07c|image": "E07c\nper-image BN\nat eval",
+         "E02en": "E02en\nrel. energy", "E07c": "E07c\nconv stem, BN", "E07c|image": "E07c\nper-image\nBN stats",
+         "E07c|batch": "E07c\ntest-batch\nBN stats*",
          "E07ci": "E07ci\nconv stem, IN"}
 
 
 def fig4(C):
-    cols = [v for v in ("E02", "E02e", "E14", "E02en", "E07c", "E07c|image", "E07ci")
+    cols = [v for v in ("E02", "E02e", "E14", "E02en", "E07c", "E07ci", "E07c|image", "E07c|batch")
             if all((v, s) in C for s in (3, 4, 5))]
     groups = [("noise", ["gaussian_noise", "shot_noise", "impulse_noise", "speckle_noise"]),
               ("blur", ["defocus_blur", "glass_blur", "motion_blur", "zoom_blur", "gaussian_blur"]),
@@ -199,7 +211,7 @@ def fig4(C):
     cb.set_label("points, against E00: corruption gain minus clean gain", color=INK2, fontsize=8)
     cb.outline.set_visible(False)
     ax.set_title("Per-corruption robustness beyond the clean gain\n(strong recipe, 10% data, seeds 3-5, mean over"
-                 " severities;\nblue: loses less than its clean gain predicts, red: loses more)", loc="left", fontsize=9)
+                 " severities;\nblue: loses less than its clean gain predicts, red: loses more;\n* needs a batch of same-corruption images)", loc="left", fontsize=9)
     fig.savefig(f"{OUT}/fig4_profile.png"); plt.close(fig)
 
 

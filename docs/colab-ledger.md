@@ -34,3 +34,4 @@ check `colab sessions`).
 | 2026-12-09 08:02 | shv-stemnorm | T4 | ~70 min (est.) | 571.90 | 570.77 | 1.13 | DRIVER LOST | §19.22 stem norm; laptop crashed ~08:34, session reclaimed by Colab; row added by hand 2026-12-13 |
 | 2026-12-13 13:08 | shv-stemnorm2 | T4 | 106 min | 570.77 | 568.53 | 2.24 | EXIT=0 | §19.23 stemnorm rerun: E07cn fixed, strong E07c0/ci/cn s3-5, CIFAR-100-C, stemrel |
 | 2026-12-19 03:55 | shv-bnstat | T4 | 18 min | 568.38 | 568.04 | 0.34 | EXIT=1 | §19.25 BatchNorm per-image/per-batch statistics at eval, E07c/E02et s3-5 |
+| 2026-12-19 04:35 | shv-bnstat2 | T4 | 39 min | 568.04 | 567.19 | 0.85 | EXIT=0 | §19.25 rerun (download in background): BatchNorm per-image/per-batch stats at eval, E07c/E02et s3-5 |

@@ -1739,3 +1739,59 @@ as before; E07c with running statistics: clean 39.98, beyond clean -5.0):
 | Beyond clean ≥ -1, clean more than 1.5 points lower | Per-image statistics cure the fragility but the train/evaluation mismatch costs clean accuracy |
 | Beyond clean between -1 and -3 | The frozen statistics are part of the fragility |
 | Beyond clean ≤ -3 | The frozen statistics are not the main source of E07c's fragility |
+
+### 19.26 Results of §19.25: BatchNorm statistics at evaluation (2026-12-19)
+
+`results/colab/2026-12-19-bnstat-t4`, 0.85 units. A first attempt
+(`2026-12-19-bnstat-t4-fail1`, 0.34 units) evaluated nothing: its silent dataset download was
+killed by the job's 15-minute stall watchdog. Every model reproduced its recorded validation top-1
+with running statistics before the switch. Analysis: `scripts/archive/bnstat_analysis.py`.
+
+Strong recipe, 10% data, seeds 3-5; gains and "beyond clean" against E00 (clean 31.91, mean
+corruption 26.11):
+
+| Model, BatchNorm statistics at evaluation | Clean test | Mean corruption | Clean gain | Beyond clean (per seed) |
+|---|---:|---:|---:|---|
+| E07c, running (as trained) | 39.98 | 29.18 | +8.06 | -5.00 (-4.85 -4.76 -5.38) |
+| E07c, per image | 22.16 | 18.95 | -9.75 | +2.59 (+2.55 +2.72 +2.51) |
+| E07c, per test batch* | **40.50** | **34.89** | +8.59 | +0.19 (+0.40 +0.18 -0.01) |
+| E02et, running | 35.28 | 25.80 | +3.37 | -3.68 |
+| E02et, per image | 28.22 | 24.33 | -3.69 | +1.91 |
+| E02et, per test batch* | 35.21 | 29.92 | +3.29 | +0.51 |
+
+\* Each batch is 2,000 test images of one corruption at one severity. This assumes the shift is
+shared across a batch: a test-time adaptation setting, not a model scoring one image at a time.
+
+**Against the §19.25 readings: the second row by its letter** ("beyond clean ≥ -1, clean more than
+1.5 points lower"). But the cost is far beyond what that row had in mind: per-image statistics drop
+E07c from 40.0 to 22.2 clean, 9.8 points *below* E00. Its positive beyond-clean figure only means
+it has no gain left to lose. Per-image statistics at evaluation break the trained model; they do
+not cure it. Two likely reasons, not tested: a single 32x32 image has very different channel
+statistics from a batch of 128, and per-image normalisation removes contrast and brightness
+information the model learned to use.
+
+**The batch result is the informative one (descriptive, as pre-registered):** with statistics
+from a batch of corrupted images, the same E07c weights keep all their clean accuracy (40.5) and
+lose nothing beyond it under corruption (+0.2), giving 34.9 mean corruption accuracy: 3.9 points
+above E02en, the best per-image model. E02et behaves the same way. So:
+
+- **E07c's fragility comes almost entirely from BatchNorm's running statistics going stale under
+  the shift,** not from what the stem learned. Re-estimating the statistics on the shifted data
+  removes it.
+- That fix needs many images sharing one shift, which is test-time BatchNorm adaptation (Schneider
+  et al., 2020; Nado et al., 2020, from memory: check before citing). It is known, not a finding
+  of this study.
+- **For a model scoring single images, the §19.24 picture stands:** per-image normalisation
+  learned in training (E07ci, or divisive normalisation in E02en) gives robustness at about
+  half of E07c's clean gain. Normalising per image only at evaluation does not.
+
+### 19.27 Figures (2026-12-19)
+
+`scripts/figures.py` regenerates `figures/` from the saved results:
+
+- `fig1_curves.png`: validation curves at 10% data, both recipes.
+- `fig2_paired.png`: paired per-seed differences against E00.
+- `fig3_clean_vs_corrupt.png`: clean against mean corruption accuracy per model.
+- `fig4_profile.png`: per-corruption gain beyond the clean gain.
+
+Each model keeps one colour in every figure; E00 is grey.
