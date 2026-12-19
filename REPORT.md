@@ -10,7 +10,7 @@ units, about 30 T4-hours, about 200 training runs).
 We asked whether a small Vision Transformer (ViT) trained from scratch learns better from
 limited data if fixed analytical filter responses (Sobel, Laplacian, Gabor, Gaussian, LoG) are
 given to it as **their own tokens**, separately addressable by attention, rather than fused into
-the ordinary patch tokens. They are not.
+the ordinary patch tokens. They do not.
 
 - **Separate filter tokens never beat the same filters fused per patch** (E03 vs E02): -1.0
   points at 10% data under weak augmentation (every seed), -0.6 under strong augmentation, -2.9
