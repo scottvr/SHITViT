@@ -1,8 +1,9 @@
 # Colab job definitions
 
 Each `launch_<x>.py` is the exact job a Colab result set came from. It runs on the VM and calls
-`launch(tag, script)` from `launch_common.py` (in the local, untracked `tools/colab/remote/`;
-see `tools/colab/COLAB.md`). Start a job with:
+`launch(tag, script)` from `launch_common.py`. The driver that ran them lived in a local,
+untracked `tools/colab/` and has since been extracted into a separate, generalised tool
+(colab-jobs; not published at the time of writing). Start a job with:
 
     sh tools/colab/remote/ssh_run.sh NAME GPU launch_<x>.py results/colab/<date>-<tag> "PURPOSE"
 

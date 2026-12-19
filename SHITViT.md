@@ -1795,3 +1795,10 @@ above E02en, the best per-image model. E02et behaves the same way. So:
 - `fig4_profile.png`: per-corruption gain beyond the clean gain.
 
 Each model keeps one colour in every figure; E00 is grey.
+
+### 19.28 Wrap-up (2026-12-19)
+
+The owner closed the study here. [`REPORT.md`](REPORT.md) is the write-up; the figures are in
+`figures/`. The E14 placement question (§19.19-19.21) was left open after a prior-art check
+suggested its likely answer is known (pooled global descriptors are more noise-stable than local
+ones). Total compute: about 33 Colab units over 27 sessions (`docs/colab-ledger.md`).
